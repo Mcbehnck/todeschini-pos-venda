@@ -1,0 +1,47 @@
+# Regras de Execução — Site Profissional da Todeschini
+
+> Regras permanentes para qualquer trabalho neste projeto. Em caso de conflito, a instrução mais recente do Mateus prevalece; depois disso, atualize este arquivo.
+> Última atualização: 2026-12-09
+
+## 1. Fluxo de trabalho
+1. No início de cada tarefa, ler `REGISTRO.md` e `REGRAS.md`.
+2. Toda mudança vai por PR. Nunca fazer merge sem permissão explícita do Mateus; ele faz ou autoriza o merge.
+3. Em caso de dúvida, perguntar ao Mateus antes de seguir.
+4. Ao terminar, atualizar `REGISTRO.md`: status, histórico, decisões e próximos passos.
+5. Se surgir regra nova, registrar aqui com a data.
+
+## 2. Comunicação
+- Responder em português, de forma direta.
+- Evitar a construção "não X, mas Y".
+- Economizar tokens: respostas curtas, sem repetir código inteiro quando só uma parte mudou, sem resumos desnecessários.
+- Ler só os trechos de arquivo necessários.
+
+## 3. Estrutura técnica
+- **Frontend:** HTML, CSS e JS puro, sem frameworks, hospedado no GitHub Pages.
+- **Arquivos:**
+  - `index.html`
+  - `style.css`
+  - `app.js`
+  - `config.js` (URL do Web App e chave de acesso)
+  - `Code.gs` (Apps Script)
+- **Mobile-first**, pensado para uso no celular dos montadores.
+- **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
+- **Dados:** Planilha Google com abas `Clientes`, `Montadores`, `Obras`, `Fotos`.
+- **Fotos:** Google Drive, em pastas `Cliente / Obra`. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7.
+- **Requisições:** POST para o Apps Script com `Content-Type: text/plain`, para evitar bloqueio de CORS.
+- **Projeto piloto:** manter tudo simples e evitar dependências externas.
+
+## 4. Repositório
+- `mcbehnck/todeschini-pos-venda`
+- Publicado em https://mcbehnck.github.io/todeschini-pos-venda/
+
+## 5. A definir
+- Identidade visual (logo, cores, tipografia) e tom dos textos
+- Convenções de commits e branches
+- Critérios para considerar uma entrega pronta
+
+## 6. Histórico de alterações das regras
+| Data | Alteração |
+|---|---|
+| 2026-12-09 | Criação do arquivo |
+| 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
