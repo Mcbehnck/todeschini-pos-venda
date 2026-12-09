@@ -1,5 +1,6 @@
 // App de pós-venda: lista de obras e tela da obra.
-// Etapa 1: dados fictícios definidos abaixo. Na etapa 2 eles virão da planilha.
+// Os dados vêm da planilha pelo Web App (CONFIG.API_URL).
+// Sem API_URL configurada, o app roda em modo demonstração com os dados abaixo.
 
 const STATUS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
 
@@ -52,7 +53,7 @@ const DADOS_EXEMPLO = {
 
 // ---------- Estado ----------
 
-let dados = DADOS_EXEMPLO;
+let dados = { clientes: [], montadores: [], obras: [], fotos: [] };
 const filtros = { montador: '', cliente: '', status: '' };
 
 const $ = (id) => document.getElementById(id);
@@ -78,19 +79,90 @@ function el(tag, attrs, filhos) {
   return n;
 }
 
+// ---------- Carregamento ----------
+
+const modoDemo = () => !CONFIG.API_URL;
+
+async function buscarDados() {
+  if (modoDemo()) return DADOS_EXEMPLO;
+  const url = CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') + 'acao=listar';
+  let resp;
+  try {
+    resp = await fetch(url, { redirect: 'follow' });
+  } catch (e) {
+    throw new Error('Verifique a internet e a URL do Web App no config.js.');
+  }
+  if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.erro || 'Erro ao ler a planilha');
+  return normalizar(json.dados);
+}
+
+// Garante listas e ids como texto (a planilha pode devolver números).
+function normalizar(d) {
+  const lista = (x) => (Array.isArray(x) ? x : []);
+  const texto = (obj, campos) => {
+    campos.forEach((c) => { obj[c] = obj[c] === undefined || obj[c] === null ? '' : String(obj[c]); });
+    return obj;
+  };
+  return {
+    clientes: lista(d && d.clientes).map((c) => texto(c, ['id', 'nome', 'endereco', 'telefone'])),
+    montadores: lista(d && d.montadores).map((m) => texto(m, ['id', 'nome'])),
+    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao'])),
+    fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'url_drive', 'data_hora', 'legenda']))
+  };
+}
+
+// Links do Drive (".../file/d/ID/view" ou "?id=ID") viram miniatura exibível em <img>.
+function urlImagem(url, tamanho) {
+  const m = String(url).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w' + (tamanho || 1600) : url;
+}
+
+function mostrarEstado(tipo, msg) {
+  const box = $('estado');
+  box.hidden = !tipo;
+  box.className = 'estado' + (tipo ? ' estado-' + tipo : '');
+  $('estado-msg').textContent = msg || '';
+  $('btn-tentar').hidden = tipo !== 'erro';
+}
+
+async function carregar() {
+  const botao = $('btn-atualizar');
+  botao.disabled = true;
+  mostrarEstado('carregando', 'Carregando obras...');
+  try {
+    dados = await buscarDados();
+    preencherFiltros();
+    mostrarEstado(null);
+    rotear();
+  } catch (err) {
+    mostrarEstado('erro', 'Não foi possível carregar os dados. ' + err.message);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 // ---------- Lista ----------
 
+function preencherOpcoes(select, itens) {
+  const atual = select.value;
+  select.length = 1; // mantém só "Todos"
+  itens.slice().sort((a, b) => a.nome.localeCompare(b.nome))
+    .forEach((i) => select.appendChild(el('option', { value: i.id, texto: i.nome })));
+  select.value = itens.some((i) => i.id === atual) ? atual : '';
+}
+
 function preencherFiltros() {
+  preencherOpcoes($('filtro-montador'), dados.montadores);
+  preencherOpcoes($('filtro-cliente'), dados.clientes);
+  filtros.montador = $('filtro-montador').value;
+  filtros.cliente = $('filtro-cliente').value;
+}
+
+function configurarFiltros() {
   const selMont = $('filtro-montador');
-  dados.montadores
-    .slice().sort((a, b) => a.nome.localeCompare(b.nome))
-    .forEach((m) => selMont.appendChild(el('option', { value: m.id, texto: m.nome })));
-
   const selCli = $('filtro-cliente');
-  dados.clientes
-    .slice().sort((a, b) => a.nome.localeCompare(b.nome))
-    .forEach((c) => selCli.appendChild(el('option', { value: c.id, texto: c.nome })));
-
   const chips = $('filtro-status');
   ['', ...STATUS].forEach((s) => {
     chips.appendChild(el('button', {
@@ -165,7 +237,10 @@ function renderLista() {
 
 function renderObra(id) {
   const o = porId(dados.obras, id);
-  if (!o) { location.hash = ''; return; }
+  if (!o) {
+    if (dados.obras.length) location.hash = ''; // id inexistente: volta para a lista
+    return;
+  }
   const cliente = porId(dados.clientes, o.cliente_id) || {};
   const montador = porId(dados.montadores, o.montador_id) || {};
 
@@ -194,14 +269,14 @@ function renderObra(id) {
       type: 'button',
       'aria-label': f.legenda || 'Foto',
       onclick: () => abrirFoto(f)
-    }, [el('img', { src: f.url_drive, alt: f.legenda || '', loading: 'lazy' })]));
+    }, [el('img', { src: urlImagem(f.url_drive, 400), alt: f.legenda || '', loading: 'lazy' })]));
   });
   $('obra-qtd-fotos').textContent = fotos.length ? '(' + fotos.length + ')' : '';
   $('galeria-vazia').hidden = fotos.length > 0;
 }
 
 function abrirFoto(f) {
-  $('visualizador-img').src = f.url_drive;
+  $('visualizador-img').src = urlImagem(f.url_drive, 1600);
   $('visualizador-img').alt = f.legenda || '';
   const quando = f.data_hora ? formatarData(f.data_hora) + ' ' + String(f.data_hora).slice(11, 16) : '';
   $('visualizador-legenda').textContent = [f.legenda, quando].filter(Boolean).join(' · ');
@@ -229,14 +304,16 @@ function rotear() {
 }
 
 function iniciar() {
-  $('selo-demo').hidden = Boolean(CONFIG.API_URL);
-  preencherFiltros();
+  $('selo-demo').hidden = !modoDemo();
+  configurarFiltros();
+  $('btn-atualizar').addEventListener('click', carregar);
+  $('btn-tentar').addEventListener('click', carregar);
   $('btn-voltar').addEventListener('click', () => { location.hash = ''; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
   $('visualizador').addEventListener('click', (e) => { if (e.target.id === 'visualizador') fecharFoto(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFoto(); });
   window.addEventListener('hashchange', rotear);
-  rotear();
+  carregar();
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);
