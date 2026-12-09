@@ -8,7 +8,7 @@
  *   Obras:      id, cliente_id, montador_id, data, status, observacao
  *   Fotos:      id, obra_id, url_drive, data_hora, legenda
  *
- * Etapa 2: leitura (doGet). Gravação (doPost) chega na etapa 3.
+ * Leitura: doGet. Gravação: doPost (corpo JSON enviado como text/plain).
  */
 
 const ABAS = {
@@ -37,6 +37,122 @@ function doGet(e) {
   }
 }
 
+/**
+ * POST com corpo JSON (Content-Type text/plain, para evitar o preflight de CORS):
+ *   { acao: 'criarCliente',  dados: { nome, endereco, telefone } }
+ *   { acao: 'criarMontador', dados: { nome } }
+ *   { acao: 'criarObra',     dados: { cliente_id, montador_id, data, status, observacao } }
+ * Resposta: { ok: true, item: {...} } ou { ok: false, erro }.
+ */
+function doPost(e) {
+  try {
+    let corpo;
+    try {
+      corpo = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    } catch (errJson) {
+      return json({ ok: false, erro: 'Requisição inválida: o corpo precisa ser JSON.' });
+    }
+    const acoes = {
+      criarCliente: criarCliente,
+      criarMontador: criarMontador,
+      criarObra: criarObra
+    };
+    const fn = acoes[corpo.acao];
+    if (!fn) return json({ ok: false, erro: 'Ação desconhecida: ' + corpo.acao });
+
+    // Trava para dois envios simultâneos não gerarem o mesmo id.
+    const trava = LockService.getScriptLock();
+    trava.waitLock(20000);
+    try {
+      return json({ ok: true, item: fn(corpo.dados || {}) });
+    } finally {
+      trava.releaseLock();
+    }
+  } catch (err) {
+    return json({ ok: false, erro: String(err && err.message || err) });
+  }
+}
+
+function criarCliente(d) {
+  const nome = obrigatorio(d.nome, 'Nome do cliente');
+  return inserir('Clientes', 'C', {
+    nome: nome,
+    endereco: texto(d.endereco),
+    telefone: texto(d.telefone)
+  });
+}
+
+function criarMontador(d) {
+  return inserir('Montadores', 'M', { nome: obrigatorio(d.nome, 'Nome do montador') });
+}
+
+function criarObra(d) {
+  const clienteId = obrigatorio(d.cliente_id, 'Cliente');
+  const montadorId = texto(d.montador_id);
+  if (!existeId('Clientes', clienteId)) throw new Error('Cliente não encontrado: ' + clienteId);
+  if (montadorId && !existeId('Montadores', montadorId)) throw new Error('Montador não encontrado: ' + montadorId);
+
+  const data = obrigatorio(d.data, 'Data');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data inválida (use aaaa-mm-dd): ' + data);
+
+  const status = texto(d.status) || 'Agendada';
+  if (STATUS_VALIDOS.indexOf(status) < 0) throw new Error('Status inválido: ' + status);
+
+  return inserir('Obras', 'O', {
+    cliente_id: clienteId,
+    montador_id: montadorId,
+    data: data,
+    status: status,
+    observacao: texto(d.observacao)
+  });
+}
+
+// ---------- Gravação ----------
+
+/** Acrescenta uma linha na aba, gerando o id (prefixo + próximo número). */
+function inserir(nomeAba, prefixo, campos) {
+  const aba = obterAba(nomeAba);
+  const cabecalho = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(normalizarCabecalho);
+  const item = Object.assign({ id: proximoId(aba, prefixo) }, campos);
+
+  const linha = cabecalho.map((c) => (item[c] === undefined ? '' : item[c]));
+  aba.appendRow(linha);
+
+  // Data como texto ISO na célula vira data na planilha; texto longo de telefone fica como texto.
+  const colTel = cabecalho.indexOf('telefone');
+  if (colTel >= 0) aba.getRange(aba.getLastRow(), colTel + 1).setNumberFormat('@').setValue(item.telefone || '');
+  return item;
+}
+
+function proximoId(aba, prefixo) {
+  const n = aba.getLastRow();
+  let maior = 0;
+  if (n > 1) {
+    aba.getRange(2, 1, n - 1, 1).getValues().forEach((l) => {
+      const m = String(l[0]).match(/(\d+)$/);
+      if (m) maior = Math.max(maior, Number(m[1]));
+    });
+  }
+  return prefixo + (maior + 1);
+}
+
+function existeId(nomeAba, id) {
+  const aba = obterAba(nomeAba);
+  const n = aba.getLastRow();
+  if (n < 2) return false;
+  return aba.getRange(2, 1, n - 1, 1).getValues().some((l) => String(l[0]).trim() === String(id));
+}
+
+function obrigatorio(v, rotulo) {
+  const t = texto(v);
+  if (!t) throw new Error(rotulo + ' é obrigatório.');
+  return t;
+}
+
+function texto(v) {
+  return v === null || v === undefined ? '' : String(v).trim();
+}
+
 function listarTudo() {
   return {
     clientes: lerAba('Clientes'),
@@ -59,9 +175,14 @@ function planilha() {
 }
 
 /** Lê uma aba e devolve uma lista de objetos usando o cabeçalho da linha 1. */
-function lerAba(nome) {
+function obterAba(nome) {
   const aba = planilha().getSheetByName(nome);
   if (!aba) throw new Error('Aba "' + nome + '" não encontrada. Rode configurarPlanilha().');
+  return aba;
+}
+
+function lerAba(nome) {
+  const aba = obterAba(nome);
   const valores = aba.getDataRange().getValues();
   if (valores.length < 2) return [];
 

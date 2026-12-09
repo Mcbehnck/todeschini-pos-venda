@@ -143,6 +143,150 @@ async function carregar() {
   }
 }
 
+// ---------- Gravação ----------
+
+// POST em text/plain: o Apps Script lê o JSON do corpo e o navegador não faz preflight de CORS.
+async function enviar(acao, payload) {
+  if (modoDemo()) return gravarDemo(acao, payload);
+  let resp;
+  try {
+    resp = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ acao: acao, dados: payload, chave: CONFIG.CHAVE }),
+      redirect: 'follow'
+    });
+  } catch (e) {
+    throw new Error('Sem conexão com o servidor. Verifique a internet.');
+  }
+  if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.erro || 'Erro ao salvar');
+  return json.item;
+}
+
+// No modo demonstração, grava só na memória, imitando o Apps Script.
+function gravarDemo(acao, d) {
+  const tabelas = { criarCliente: ['clientes', 'C'], criarMontador: ['montadores', 'M'], criarObra: ['obras', 'O'] };
+  const [lista, prefixo] = tabelas[acao];
+  const maior = dados[lista].reduce((m, i) => Math.max(m, Number((String(i.id).match(/(\d+)$/) || [0, 0])[1])), 0);
+  const item = Object.assign({ id: prefixo + (maior + 1) }, d);
+  if (acao === 'criarObra' && !item.status) item.status = 'Agendada';
+  return item;
+}
+
+let avisoTimer;
+function avisar(msg) {
+  const a = $('aviso');
+  a.textContent = msg;
+  a.hidden = false;
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => { a.hidden = true; }, 3000);
+}
+
+// ---------- Cadastros ----------
+
+const ROTULOS = { obra: 'Nova obra', cliente: 'Novo cliente', montador: 'Novo montador' };
+const ACOES = { obra: 'criarObra', cliente: 'criarCliente', montador: 'criarMontador' };
+const SUCESSO = { obra: 'Obra cadastrada', cliente: 'Cliente cadastrado', montador: 'Montador cadastrado' };
+const LISTAS = { obra: 'obras', cliente: 'clientes', montador: 'montadores' };
+
+function hojeISO() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function prepararFormObra() {
+  const f = $('form-obra');
+  const cli = f.elements.cliente_id;
+  const mont = f.elements.montador_id;
+  const atualCli = cli.value;
+  const atualMont = mont.value;
+  cli.length = 1;
+  mont.length = 1;
+  dados.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome))
+    .forEach((c) => cli.appendChild(el('option', { value: c.id, texto: c.nome })));
+  dados.montadores.slice().sort((a, b) => a.nome.localeCompare(b.nome))
+    .forEach((m) => mont.appendChild(el('option', { value: m.id, texto: m.nome })));
+  cli.value = atualCli;
+  mont.value = atualMont;
+  if (!f.elements.data.value) f.elements.data.value = hojeISO();
+}
+
+function mostrarForm(tipo, volta) {
+  ['obra', 'cliente', 'montador'].forEach((t) => { $('form-' + t).hidden = t !== tipo; });
+  const f = $('form-' + tipo);
+  f.dataset.volta = volta || '';
+  f.querySelector('.erro-form').textContent = '';
+  $('aviso-demo').hidden = !modoDemo();
+  if (tipo === 'obra') prepararFormObra();
+  const primeiro = f.querySelector('input, select');
+  if (primeiro && window.matchMedia('(hover: hover)').matches) primeiro.focus();
+}
+
+function validar(f) {
+  let ok = true;
+  f.querySelectorAll('[required]').forEach((campo) => {
+    const vazio = !campo.value.trim();
+    campo.setAttribute('aria-invalid', String(vazio));
+    if (vazio) ok = false;
+  });
+  return ok;
+}
+
+async function salvarForm(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const tipo = f.dataset.tipo;
+  const erro = f.querySelector('.erro-form');
+  erro.textContent = '';
+  if (!validar(f)) { erro.textContent = 'Preencha os campos obrigatórios.'; return; }
+
+  const payload = {};
+  Array.from(f.elements).forEach((c) => { if (c.name) payload[c.name] = c.value.trim(); });
+
+  const botao = f.querySelector('button[type="submit"]');
+  const textoBotao = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  try {
+    const item = normalizar({ [LISTAS[tipo]]: [await enviar(ACOES[tipo], payload)] })[LISTAS[tipo]][0];
+    dados[LISTAS[tipo]].push(item);
+    preencherFiltros();
+    f.reset();
+    f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+    avisar(SUCESSO[tipo]);
+
+    if (f.dataset.volta === 'obra') {
+      // Voltando para a nova obra com o item recém-criado já selecionado.
+      const campo = $('form-obra').elements[tipo === 'cliente' ? 'cliente_id' : 'montador_id'];
+      prepararFormObra();
+      campo.value = item.id;
+      campo.removeAttribute('aria-invalid');
+      location.hash = '#novo/obra';
+    } else if (tipo === 'obra') {
+      location.hash = '#obra/' + encodeURIComponent(item.id);
+    } else {
+      location.hash = '#novo';
+    }
+  } catch (err) {
+    erro.textContent = 'Não foi possível salvar. ' + err.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = textoBotao;
+  }
+}
+
+function configurarCadastros() {
+  const status = $('form-obra').elements.status;
+  STATUS.forEach((s) => status.appendChild(el('option', { value: s, texto: s })));
+  ['obra', 'cliente', 'montador'].forEach((t) => {
+    const f = $('form-' + t);
+    f.addEventListener('submit', salvarForm);
+    f.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) e.target.removeAttribute('aria-invalid'); });
+  });
+}
+
 // ---------- Lista ----------
 
 function preencherOpcoes(select, itens) {
@@ -290,16 +434,28 @@ function fecharFoto() {
 
 // ---------- Navegação ----------
 
+// Rotas: "" lista | #obra/ID | #novo | #novo/(obra|cliente|montador)[/obra]
+function lerRota() {
+  const h = location.hash;
+  let m = h.match(/^#obra\/(.+)$/);
+  if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
+  if (h === '#novo') return { tela: 'novo', voltar: '' };
+  m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
+  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#novo' };
+  return { tela: 'lista', voltar: '' };
+}
+
 function rotear() {
   fecharFoto();
-  const m = location.hash.match(/^#obra\/(.+)$/);
-  const naObra = Boolean(m);
-  $('tela-lista').hidden = naObra;
-  $('tela-obra').hidden = !naObra;
-  $('btn-voltar').hidden = !naObra;
-  $('titulo').textContent = naObra ? 'Obra' : 'Obras';
-  if (naObra) renderObra(decodeURIComponent(m[1]));
-  else renderLista();
+  const r = lerRota();
+  ['lista', 'obra', 'novo', 'form'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
+  $('btn-voltar').hidden = r.tela === 'lista';
+  $('btn-novo').hidden = r.tela !== 'lista';
+  $('titulo').textContent =
+    r.tela === 'obra' ? 'Obra' : r.tela === 'novo' ? 'Cadastrar' : r.tela === 'form' ? ROTULOS[r.tipo] : 'Obras';
+  if (r.tela === 'obra') renderObra(r.id);
+  else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
+  else if (r.tela === 'lista') renderLista();
   window.scrollTo(0, 0);
 }
 
@@ -308,7 +464,9 @@ function iniciar() {
   configurarFiltros();
   $('btn-atualizar').addEventListener('click', carregar);
   $('btn-tentar').addEventListener('click', carregar);
-  $('btn-voltar').addEventListener('click', () => { location.hash = ''; });
+  configurarCadastros();
+  $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
+  $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
   $('visualizador').addEventListener('click', (e) => { if (e.target.id === 'visualizador') fecharFoto(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFoto(); });
