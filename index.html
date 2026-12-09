@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f1f1f">
+  <title>Pós-venda | Montagens</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>&larr;</button>
+    <h1 id="titulo">Obras</h1>
+    <span class="selo-demo" id="selo-demo" title="Dados fictícios">Demo</span>
+  </header>
+
+  <main>
+    <!-- Lista de obras -->
+    <section id="tela-lista" class="tela">
+      <form class="filtros" id="filtros" autocomplete="off">
+        <label>
+          <span>Montador</span>
+          <select id="filtro-montador"><option value="">Todos</option></select>
+        </label>
+        <label>
+          <span>Cliente</span>
+          <select id="filtro-cliente"><option value="">Todos</option></select>
+        </label>
+        <div class="chips" id="filtro-status" role="group" aria-label="Status"></div>
+        <button type="button" id="btn-limpar" class="link">Limpar filtros</button>
+      </form>
+
+      <p class="contador" id="contador"></p>
+      <ul class="lista-obras" id="lista-obras"></ul>
+      <p class="vazio" id="lista-vazia" hidden>Nenhuma obra encontrada com esses filtros.</p>
+    </section>
+
+    <!-- Tela da obra -->
+    <section id="tela-obra" class="tela" hidden>
+      <div class="cartao">
+        <div class="obra-topo">
+          <h2 id="obra-cliente"></h2>
+          <span id="obra-status" class="status"></span>
+        </div>
+        <dl class="dados">
+          <dt>Endereço</dt><dd id="obra-endereco"></dd>
+          <dt>Telefone</dt><dd id="obra-telefone"></dd>
+          <dt>Montador</dt><dd id="obra-montador"></dd>
+          <dt>Data</dt><dd id="obra-data"></dd>
+        </dl>
+        <div class="acoes">
+          <a id="obra-ligar" class="btn" href="#">Ligar</a>
+          <a id="obra-mapa" class="btn btn-sec" href="#" target="_blank" rel="noopener">Abrir no mapa</a>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <h3>Observação</h3>
+        <p id="obra-obs" class="obs"></p>
+      </div>
+
+      <div class="cartao">
+        <h3>Fotos <small id="obra-qtd-fotos"></small></h3>
+        <div class="galeria" id="obra-galeria"></div>
+        <p class="vazio" id="galeria-vazia" hidden>Nenhuma foto registrada.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="visualizador" class="visualizador" hidden>
+    <button type="button" class="fechar" id="fechar-visualizador" aria-label="Fechar">&times;</button>
+    <img id="visualizador-img" alt="">
+    <p id="visualizador-legenda"></p>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
