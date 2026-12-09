@@ -10,6 +10,10 @@
  *
  * Leitura: doGet. Gravação: doPost (corpo JSON enviado como text/plain).
  * Fotos: Google Drive, pasta raiz "Pós-venda - Fotos" > Cliente > Obra.
+ *
+ * Acesso: toda requisição precisa da chave guardada na propriedade do script
+ * CHAVE_ACESSO (Configurações do projeto > Propriedades do script). A mesma
+ * chave vai em CHAVE no config.js do app. Sem a propriedade, nada é liberado.
  */
 
 const NOME_PASTA_RAIZ = 'Pós-venda - Fotos';
@@ -30,6 +34,8 @@ const STATUS_VALIDOS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
  */
 function doGet(e) {
   try {
+    const p = (e && e.parameter) || {};
+    if (!chaveValida(p.chave)) return erroChave();
     const acao = (e && e.parameter && e.parameter.acao) || 'listar';
     if (acao === 'listar') {
       return json({ ok: true, dados: listarTudo() });
@@ -66,6 +72,7 @@ function doPost(e) {
       atualizarStatus: atualizarStatus,
       adicionarObservacao: adicionarObservacao
     };
+    if (!chaveValida(corpo.chave)) return erroChave();
     const fn = acoes[corpo.acao];
     if (!fn) return json({ ok: false, erro: 'Ação desconhecida: ' + corpo.acao });
 
@@ -270,6 +277,24 @@ function obrigatorio(v, rotulo) {
 
 function texto(v) {
   return v === null || v === undefined ? '' : String(v).trim();
+}
+
+// ---------- Acesso ----------
+
+function chaveValida(chave) {
+  const certa = PropertiesService.getScriptProperties().getProperty('CHAVE_ACESSO');
+  return Boolean(certa) && String(chave || '') === certa;
+}
+
+function erroChave() {
+  const configurada = PropertiesService.getScriptProperties().getProperty('CHAVE_ACESSO');
+  return json({
+    ok: false,
+    codigo: 'chave',
+    erro: configurada
+      ? 'Chave de acesso inválida.'
+      : 'Chave de acesso não configurada no Apps Script (propriedade CHAVE_ACESSO).'
+  });
 }
 
 function listarTudo() {
