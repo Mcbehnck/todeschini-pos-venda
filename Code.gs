@@ -46,6 +46,8 @@ function doGet(e) {
  *   { acao: 'criarMontador', dados: { nome } }
  *   { acao: 'criarObra',     dados: { cliente_id, montador_id, data, status, observacao } }
  *   { acao: 'enviarFoto',    dados: { obra_id, base64, legenda } }   (uma foto por chamada)
+ *   { acao: 'atualizarStatus',    dados: { obra_id, status } }
+ *   { acao: 'adicionarObservacao', dados: { obra_id, texto } }  (acrescenta com data e hora)
  * Resposta: { ok: true, item: {...} } ou { ok: false, erro }.
  */
 function doPost(e) {
@@ -60,7 +62,9 @@ function doPost(e) {
       criarCliente: criarCliente,
       criarMontador: criarMontador,
       criarObra: criarObra,
-      enviarFoto: enviarFoto
+      enviarFoto: enviarFoto,
+      atualizarStatus: atualizarStatus,
+      adicionarObservacao: adicionarObservacao
     };
     const fn = acoes[corpo.acao];
     if (!fn) return json({ ok: false, erro: 'Ação desconhecida: ' + corpo.acao });
@@ -209,6 +213,46 @@ function proximoId(aba, prefixo) {
     });
   }
   return prefixo + (maior + 1);
+}
+
+function atualizarStatus(d) {
+  const obraId = obrigatorio(d.obra_id, 'Obra');
+  const status = obrigatorio(d.status, 'Status');
+  if (STATUS_VALIDOS.indexOf(status) < 0) throw new Error('Status inválido: ' + status);
+  return atualizarObra(obraId, function () { return { status: status }; });
+}
+
+/** Acrescenta uma linha "[dd/mm/aaaa hh:mm] texto" ao fim da observação da obra. */
+function adicionarObservacao(d) {
+  const obraId = obrigatorio(d.obra_id, 'Obra');
+  const nova = obrigatorio(d.texto, 'Observação').replace(/\s*\n\s*/g, ' ');
+  const carimbo = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+  return atualizarObra(obraId, function (atual) {
+    const anterior = texto(atual.observacao);
+    return { observacao: (anterior ? anterior + '\n' : '') + '[' + carimbo + '] ' + nova };
+  });
+}
+
+/** Encontra a obra pelo id, aplica as mudanças e devolve a obra atualizada. */
+function atualizarObra(obraId, mudancas) {
+  const aba = obterAba('Obras');
+  const valores = aba.getDataRange().getValues();
+  const cabecalho = valores[0].map(normalizarCabecalho);
+  const i = valores.findIndex((l, n) => n > 0 && String(l[0]).trim() === obraId);
+  if (i < 0) throw new Error('Obra não encontrada: ' + obraId);
+
+  const fuso = Session.getScriptTimeZone();
+  const atual = {};
+  cabecalho.forEach((c, j) => { if (c) atual[c] = formatarValor(c, valores[i][j], fuso); });
+
+  const novo = mudancas(atual);
+  Object.keys(novo).forEach((campo) => {
+    const j = cabecalho.indexOf(campo);
+    if (j < 0) throw new Error('Coluna "' + campo + '" não encontrada na aba Obras.');
+    aba.getRange(i + 1, j + 1).setValue(novo[campo]);
+    atual[campo] = novo[campo];
+  });
+  return atual;
 }
 
 function existeId(nomeAba, id) {

@@ -171,6 +171,17 @@ function gravarDemo(acao, d) {
     criarCliente: ['clientes', 'C'], criarMontador: ['montadores', 'M'],
     criarObra: ['obras', 'O'], enviarFoto: ['fotos', 'F']
   };
+  if (acao === 'atualizarStatus' || acao === 'adicionarObservacao') {
+    const obra = porId(dados.obras, d.obra_id);
+    if (!obra) throw new Error('Obra não encontrada: ' + d.obra_id);
+    const copia = Object.assign({}, obra);
+    if (acao === 'atualizarStatus') copia.status = d.status;
+    else {
+      const carimbo = formatarData(agoraISO()) + ' ' + agoraISO().slice(11, 16);
+      copia.observacao = (copia.observacao ? copia.observacao + '\n' : '') + '[' + carimbo + '] ' + d.texto;
+    }
+    return new Promise((ok) => setTimeout(() => ok(copia), 300));
+  }
   const [lista, prefixo] = tabelas[acao];
   const maior = dados[lista].reduce((m, i) => Math.max(m, Number((String(i.id).match(/(\d+)$/) || [0, 0])[1])), 0);
   const id = prefixo + (maior + 1);
@@ -406,21 +417,23 @@ function renderObra(id) {
   const montador = porId(dados.montadores, o.montador_id) || {};
 
   $('obra-cliente').textContent = cliente.nome || '(cliente removido)';
-  const st = $('obra-status');
-  st.textContent = o.status;
-  st.dataset.status = o.status;
   $('obra-endereco').textContent = cliente.endereco || '-';
   $('obra-telefone').textContent = cliente.telefone || '-';
   $('obra-montador').textContent = montador.nome || '-';
   $('obra-data').textContent = formatarData(o.data);
-  $('obra-obs').textContent = o.observacao || 'Sem observações.';
+  renderStatus(o);
+  renderObservacoes(o);
 
   const tel = String(cliente.telefone || '').replace(/\D/g, '');
   $('obra-ligar').href = tel ? 'tel:' + tel : '#';
   $('obra-mapa').href = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent(cliente.endereco || '');
 
-  if (obraAtual !== o.id && !enviandoFotos) fila = [];
+  if (obraAtual !== o.id) {
+    if (!enviandoFotos) fila = [];
+    $('form-obs').reset();
+    $('form-obs').querySelector('.erro-form').textContent = '';
+  }
   obraAtual = o.id;
   renderGaleria();
   renderFila();
@@ -441,6 +454,93 @@ function renderGaleria() {
   });
   $('obra-qtd-fotos').textContent = fotos.length ? '(' + fotos.length + ')' : '';
   $('galeria-vazia').hidden = fotos.length > 0;
+}
+
+// ---------- Status e observações ----------
+
+let salvandoStatus = false;
+
+function renderStatus(o) {
+  const box = $('status-opcoes');
+  box.innerHTML = '';
+  STATUS.forEach((s) => {
+    const b = el('button', {
+      type: 'button', class: 'status-opcao', 'data-status': s,
+      'aria-pressed': String(o.status === s), texto: s,
+      onclick: () => mudarStatus(o.id, s)
+    });
+    b.disabled = salvandoStatus;
+    box.appendChild(b);
+  });
+  const st = $('obra-status');
+  st.textContent = o.status;
+  st.dataset.status = o.status;
+}
+
+// Troca a obra na lista local pela versão devolvida pelo servidor.
+function substituirObra(nova) {
+  const obra = normalizar({ obras: [nova] }).obras[0];
+  const i = dados.obras.findIndex((x) => x.id === obra.id);
+  if (i >= 0) dados.obras[i] = obra;
+  return obra;
+}
+
+async function mudarStatus(obraId, status) {
+  const o = porId(dados.obras, obraId);
+  if (!o || o.status === status || salvandoStatus) return;
+  salvandoStatus = true;
+  renderStatus(Object.assign({}, o, { status: status })); // mostra a escolha enquanto salva
+  try {
+    const nova = substituirObra(await enviar('atualizarStatus', { obra_id: obraId, status: status }));
+    avisar('Status: ' + nova.status);
+  } catch (err) {
+    avisar('Não foi possível mudar o status. ' + err.message);
+  } finally {
+    salvandoStatus = false;
+    if (obraAtual === obraId) renderStatus(porId(dados.obras, obraId));
+  }
+}
+
+// Cada linha "[dd/mm/aaaa hh:mm] texto" vira um item com a data em destaque.
+function renderObservacoes(o) {
+  const ul = $('obra-obs');
+  ul.innerHTML = '';
+  const linhas = String(o.observacao || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!linhas.length) {
+    ul.appendChild(el('li', { class: 'obs-vazia', texto: 'Sem observações.' }));
+    return;
+  }
+  linhas.forEach((linha) => {
+    const m = linha.match(/^\[(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2})\]\s*(.*)$/);
+    ul.appendChild(m
+      ? el('li', {}, [el('span', { class: 'obs-data', texto: m[1] }), document.createTextNode(m[2])])
+      : el('li', { texto: linha }));
+  });
+}
+
+async function salvarObservacao(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const campo = f.elements.texto;
+  const erro = f.querySelector('.erro-form');
+  const textoObs = campo.value.trim();
+  erro.textContent = '';
+  if (!textoObs) { erro.textContent = 'Escreva a observação.'; campo.focus(); return; }
+  const obraId = obraAtual;
+  const botao = f.querySelector('button[type="submit"]');
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  try {
+    const nova = substituirObra(await enviar('adicionarObservacao', { obra_id: obraId, texto: textoObs }));
+    campo.value = '';
+    if (obraAtual === obraId) renderObservacoes(nova);
+    avisar('Observação adicionada');
+  } catch (err) {
+    erro.textContent = 'Não foi possível salvar. ' + err.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Adicionar observação';
+  }
 }
 
 // ---------- Envio de fotos ----------
@@ -643,6 +743,7 @@ function iniciar() {
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
   configurarFotos();
+  $('form-obs').addEventListener('submit', salvarObservacao);
   $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
