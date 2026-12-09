@@ -3,6 +3,6 @@
 // CHAVE: chave de acesso conferida pelo Apps Script (etapa 6).
 // Enquanto API_URL estiver vazia, o app usa os dados de exemplo do app.js.
 const CONFIG = {
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwdT38a5K8eOtFlsj78A_9Zi1g1m74l2XvR2iw57DhnD3K0fkT0RRIO8swnXY72pHTbcQ/exec',
   CHAVE: ''
 };
