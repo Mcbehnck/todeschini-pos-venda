@@ -1,5 +1,5 @@
 // Configuração do app.
-// API_URL: URL do Web App do Apps Script (preenchida na etapa 2).
+// API_URL: URL do Web App do Apps Script (termina em /exec).
 // CHAVE: chave de acesso conferida pelo Apps Script (etapa 6).
 // Enquanto API_URL estiver vazia, o app usa os dados de exemplo do app.js.
 const CONFIG = {

@@ -12,9 +12,15 @@
     <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>&larr;</button>
     <h1 id="titulo">Obras</h1>
     <span class="selo-demo" id="selo-demo" title="Dados fictícios">Demo</span>
+    <button id="btn-atualizar" class="btn-icone" type="button" aria-label="Atualizar dados" title="Atualizar">&#x21bb;</button>
   </header>
 
   <main>
+    <div id="estado" class="estado" role="status" hidden>
+      <p id="estado-msg"></p>
+      <button type="button" id="btn-tentar" class="btn" hidden>Tentar de novo</button>
+    </div>
+
     <!-- Lista de obras -->
     <section id="tela-lista" class="tela">
       <form class="filtros" id="filtros" autocomplete="off">

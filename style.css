@@ -48,6 +48,21 @@ body {
   background: var(--destaque); color: #fff; padding: 2px 8px; border-radius: 99px;
 }
 
+.btn-icone {
+  background: none; border: 0; color: #fff; font-size: 1.4rem;
+  width: 40px; height: 40px; margin-right: -8px; cursor: pointer;
+}
+.btn-icone:disabled { opacity: .4; animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.estado {
+  background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio);
+  padding: 16px; margin-bottom: 12px; text-align: center; color: var(--suave);
+}
+.estado p { margin: 0; }
+.estado-erro { border-color: var(--st-pendencia); color: var(--st-pendencia); }
+.estado-erro .btn { margin-top: 12px; width: 100%; }
+
 main { padding: 12px 12px 32px; max-width: 720px; margin: 0 auto; }
 
 /* Filtros */
