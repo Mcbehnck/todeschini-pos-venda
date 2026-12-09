@@ -167,10 +167,22 @@ async function enviar(acao, payload) {
 
 // No modo demonstração, grava só na memória, imitando o Apps Script.
 function gravarDemo(acao, d) {
-  const tabelas = { criarCliente: ['clientes', 'C'], criarMontador: ['montadores', 'M'], criarObra: ['obras', 'O'] };
+  const tabelas = {
+    criarCliente: ['clientes', 'C'], criarMontador: ['montadores', 'M'],
+    criarObra: ['obras', 'O'], enviarFoto: ['fotos', 'F']
+  };
   const [lista, prefixo] = tabelas[acao];
   const maior = dados[lista].reduce((m, i) => Math.max(m, Number((String(i.id).match(/(\d+)$/) || [0, 0])[1])), 0);
-  const item = Object.assign({ id: prefixo + (maior + 1) }, d);
+  const id = prefixo + (maior + 1);
+  if (acao === 'enviarFoto') {
+    // Na demo a própria imagem comprimida faz o papel do link do Drive.
+    return new Promise((ok) => setTimeout(() => ok({
+      id: id, obra_id: d.obra_id, legenda: d.legenda,
+      url_drive: 'data:image/jpeg;base64,' + d.base64,
+      data_hora: agoraISO()
+    }), 300));
+  }
+  const item = Object.assign({ id: id }, d);
   if (acao === 'criarObra' && !item.status) item.status = 'Agendada';
   return item;
 }
@@ -190,6 +202,11 @@ const ROTULOS = { obra: 'Nova obra', cliente: 'Novo cliente', montador: 'Novo mo
 const ACOES = { obra: 'criarObra', cliente: 'criarCliente', montador: 'criarMontador' };
 const SUCESSO = { obra: 'Obra cadastrada', cliente: 'Cliente cadastrado', montador: 'Montador cadastrado' };
 const LISTAS = { obra: 'obras', cliente: 'clientes', montador: 'montadores' };
+
+function agoraISO() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
 
 function hojeISO() {
   const d = new Date();
@@ -403,10 +420,17 @@ function renderObra(id) {
   $('obra-mapa').href = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent(cliente.endereco || '');
 
+  if (obraAtual !== o.id && !enviandoFotos) fila = [];
+  obraAtual = o.id;
+  renderGaleria();
+  renderFila();
+}
+
+function renderGaleria() {
   const galeria = $('obra-galeria');
   galeria.innerHTML = '';
   const fotos = dados.fotos
-    .filter((f) => f.obra_id === o.id)
+    .filter((f) => f.obra_id === obraAtual)
     .sort((a, b) => String(a.data_hora).localeCompare(String(b.data_hora)));
   fotos.forEach((f) => {
     galeria.appendChild(el('button', {
@@ -417,6 +441,159 @@ function renderObra(id) {
   });
   $('obra-qtd-fotos').textContent = fotos.length ? '(' + fotos.length + ')' : '';
   $('galeria-vazia').hidden = fotos.length > 0;
+}
+
+// ---------- Envio de fotos ----------
+
+const FOTO_LADO_MAX = 1600;
+const FOTO_QUALIDADE = 0.7;
+let obraAtual = null;
+let fila = []; // { chave, obra_id, dataUrl, legenda, estado: preparando|pronta|enviando|ok|erro, info }
+let enviandoFotos = false;
+let seqFila = 0;
+
+async function carregarImagem(arquivo) {
+  if (window.createImageBitmap) {
+    try {
+      return await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+    } catch (e) { /* navegador sem suporte: usa <img> */ }
+  }
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Arquivo não é uma imagem válida.')); };
+    img.src = url;
+  });
+}
+
+// Reduz para no máximo 1600px no lado maior e converte para JPEG 0.7.
+async function comprimir(arquivo) {
+  const img = await carregarImagem(arquivo);
+  const larg = img.width;
+  const alt = img.height;
+  const escala = Math.min(1, FOTO_LADO_MAX / Math.max(larg, alt));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(larg * escala);
+  canvas.height = Math.round(alt * escala);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // fundo branco para PNG com transparência
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (img.close) img.close();
+  const dataUrl = canvas.toDataURL('image/jpeg', FOTO_QUALIDADE);
+  const kb = Math.round((dataUrl.length - 23) * 3 / 4 / 1024);
+  return { dataUrl: dataUrl, info: canvas.width + '×' + canvas.height + ' · ' + kb + ' KB' };
+}
+
+async function adicionarArquivos(lista) {
+  const novos = Array.from(lista).map((arquivo) => ({
+    chave: ++seqFila, obra_id: obraAtual, arquivo: arquivo,
+    dataUrl: '', legenda: '', estado: 'preparando', info: 'Preparando...'
+  }));
+  fila.push(...novos);
+  $('fila-erro').textContent = '';
+  renderFila();
+  for (const item of novos) {
+    try {
+      const r = await comprimir(item.arquivo);
+      item.dataUrl = r.dataUrl;
+      item.info = r.info;
+      item.estado = 'pronta';
+    } catch (err) {
+      item.estado = 'erro';
+      item.info = err.message || 'Não foi possível ler a imagem.';
+    }
+    item.arquivo = null;
+    renderFila();
+  }
+}
+
+function renderFila() {
+  const visiveis = fila.filter((i) => i.obra_id === obraAtual);
+  $('fila-fotos').hidden = visiveis.length === 0;
+  const ul = $('fila-lista');
+  ul.innerHTML = '';
+  visiveis.forEach((item) => {
+    const legenda = el('input', {
+      type: 'text', placeholder: 'Legenda (opcional)', 'aria-label': 'Legenda',
+      oninput: (e) => { item.legenda = e.target.value; }
+    });
+    legenda.value = item.legenda;
+    legenda.disabled = enviandoFotos;
+    const remover = el('button', {
+      type: 'button', class: 'fila-remover', 'aria-label': 'Remover foto', texto: '×',
+      onclick: () => { fila = fila.filter((i) => i !== item); renderFila(); }
+    });
+    remover.disabled = enviandoFotos;
+    ul.appendChild(el('li', { class: 'fila-item', 'data-estado': item.estado }, [
+      el('img', item.dataUrl ? { src: item.dataUrl, alt: '' } : { alt: '' }),
+      el('div', { class: 'fila-meio' }, [legenda, el('span', { class: 'fila-info', texto: item.info })]),
+      remover
+    ]));
+  });
+  const prontas = visiveis.filter((i) => i.dataUrl && i.estado !== 'ok').length;
+  $('fila-qtd').textContent = '(' + visiveis.length + ')';
+  const btn = $('btn-enviar-fotos');
+  btn.disabled = enviandoFotos || prontas === 0 || visiveis.some((i) => i.estado === 'preparando');
+  if (!enviandoFotos) btn.textContent = prontas > 1 ? 'Enviar ' + prontas + ' fotos' : 'Enviar foto';
+  $('btn-cancelar-fotos').disabled = enviandoFotos;
+}
+
+async function enviarFila() {
+  const pendentes = fila.filter((i) => i.obra_id === obraAtual && i.dataUrl && i.estado !== 'ok');
+  if (!pendentes.length) return;
+  enviandoFotos = true;
+  $('fila-erro').textContent = '';
+  let enviadas = 0;
+  let falhas = 0;
+  for (let n = 0; n < pendentes.length; n++) {
+    const item = pendentes[n];
+    $('btn-enviar-fotos').textContent = 'Enviando ' + (n + 1) + ' de ' + pendentes.length + '...';
+    item.estado = 'enviando';
+    item.info = 'Enviando...';
+    renderFila();
+    try {
+      const foto = await enviar('enviarFoto', {
+        obra_id: item.obra_id,
+        base64: item.dataUrl.split(',')[1],
+        legenda: item.legenda.trim()
+      });
+      dados.fotos.push(normalizar({ fotos: [foto] }).fotos[0]);
+      item.estado = 'ok';
+      enviadas++;
+      if (item.obra_id === obraAtual) renderGaleria();
+    } catch (err) {
+      item.estado = 'erro';
+      item.info = 'Falhou: ' + err.message;
+      falhas++;
+    }
+    renderFila();
+  }
+  enviandoFotos = false;
+  fila = fila.filter((i) => i.estado !== 'ok');
+  renderFila();
+  if (falhas) $('fila-erro').textContent = falhas + (falhas > 1 ? ' fotos não foram enviadas.' : ' foto não foi enviada.') + ' Toque em Enviar para tentar de novo.';
+  if (enviadas) avisar(enviadas > 1 ? enviadas + ' fotos enviadas' : 'Foto enviada');
+  if (lerRota().tela === 'lista') renderLista(); // atualiza contagem de fotos
+}
+
+function configurarFotos() {
+  ['input-camera', 'input-galeria'].forEach((id) => {
+    $(id).addEventListener('change', (e) => {
+      if (e.target.files.length) adicionarArquivos(e.target.files);
+      e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    });
+  });
+  $('btn-enviar-fotos').addEventListener('click', enviarFila);
+  $('btn-cancelar-fotos').addEventListener('click', () => {
+    fila = fila.filter((i) => i.obra_id !== obraAtual);
+    $('fila-erro').textContent = '';
+    renderFila();
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (enviandoFotos) { e.preventDefault(); e.returnValue = ''; }
+  });
 }
 
 function abrirFoto(f) {
@@ -465,6 +642,7 @@ function iniciar() {
   $('btn-atualizar').addEventListener('click', carregar);
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
+  configurarFotos();
   $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
