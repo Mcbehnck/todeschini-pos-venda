@@ -70,6 +70,27 @@
         <h3>Fotos <small id="obra-qtd-fotos"></small></h3>
         <div class="galeria" id="obra-galeria"></div>
         <p class="vazio" id="galeria-vazia" hidden>Nenhuma foto registrada.</p>
+
+        <div class="acoes acoes-foto">
+          <label class="btn">
+            Tirar foto
+            <input type="file" id="input-camera" accept="image/*" capture="environment" hidden>
+          </label>
+          <label class="btn btn-sec">
+            Galeria
+            <input type="file" id="input-galeria" accept="image/*" multiple hidden>
+          </label>
+        </div>
+
+        <div id="fila-fotos" class="fila" hidden>
+          <h4>Para enviar <small id="fila-qtd"></small></h4>
+          <ul id="fila-lista" class="fila-lista"></ul>
+          <p class="erro-form" id="fila-erro" role="alert"></p>
+          <div class="acoes">
+            <button type="button" id="btn-enviar-fotos" class="btn">Enviar</button>
+            <button type="button" id="btn-cancelar-fotos" class="btn btn-sec">Cancelar</button>
+          </div>
+        </div>
       </div>
     </section>
 

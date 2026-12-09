@@ -9,7 +9,10 @@
  *   Fotos:      id, obra_id, url_drive, data_hora, legenda
  *
  * Leitura: doGet. Gravação: doPost (corpo JSON enviado como text/plain).
+ * Fotos: Google Drive, pasta raiz "Pós-venda - Fotos" > Cliente > Obra.
  */
+
+const NOME_PASTA_RAIZ = 'Pós-venda - Fotos';
 
 const ABAS = {
   Clientes: ['id', 'nome', 'endereco', 'telefone'],
@@ -42,6 +45,7 @@ function doGet(e) {
  *   { acao: 'criarCliente',  dados: { nome, endereco, telefone } }
  *   { acao: 'criarMontador', dados: { nome } }
  *   { acao: 'criarObra',     dados: { cliente_id, montador_id, data, status, observacao } }
+ *   { acao: 'enviarFoto',    dados: { obra_id, base64, legenda } }   (uma foto por chamada)
  * Resposta: { ok: true, item: {...} } ou { ok: false, erro }.
  */
 function doPost(e) {
@@ -55,10 +59,14 @@ function doPost(e) {
     const acoes = {
       criarCliente: criarCliente,
       criarMontador: criarMontador,
-      criarObra: criarObra
+      criarObra: criarObra,
+      enviarFoto: enviarFoto
     };
     const fn = acoes[corpo.acao];
     if (!fn) return json({ ok: false, erro: 'Ação desconhecida: ' + corpo.acao });
+
+    // A foto trava só na hora de gravar a linha, para o upload no Drive não segurar os outros envios.
+    if (corpo.acao === 'enviarFoto') return json({ ok: true, item: fn(corpo.dados || {}) });
 
     // Trava para dois envios simultâneos não gerarem o mesmo id.
     const trava = LockService.getScriptLock();
@@ -105,6 +113,73 @@ function criarObra(d) {
     status: status,
     observacao: texto(d.observacao)
   });
+}
+
+function enviarFoto(d) {
+  const obraId = obrigatorio(d.obra_id, 'Obra');
+  const base64 = obrigatorio(d.base64, 'Arquivo de imagem').replace(/^data:image\/\w+;base64,/, '');
+  const obra = lerAba('Obras').find((o) => o.id === obraId);
+  if (!obra) throw new Error('Obra não encontrada: ' + obraId);
+  const cliente = lerAba('Clientes').find((c) => c.id === obra.cliente_id) || { id: obra.cliente_id, nome: 'Sem cliente' };
+
+  const agora = new Date();
+  const fuso = Session.getScriptTimeZone();
+  const carimbo = Utilities.formatDate(agora, fuso, 'yyyy-MM-dd_HH-mm-ss');
+  const nomeArquivo = obraId + '_' + carimbo + '_' + Math.random().toString(36).slice(2, 6) + '.jpg';
+
+  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', nomeArquivo);
+  const pasta = pastaDaObra(cliente, obra);
+  const arquivo = pasta.createFile(blob);
+  const legenda = texto(d.legenda);
+  if (legenda) arquivo.setDescription(legenda);
+  try {
+    // Link público de leitura para a miniatura aparecer no app.
+    arquivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (err) {
+    // Contas Workspace podem bloquear link público; a foto fica salva mesmo assim.
+  }
+
+  const trava = LockService.getScriptLock();
+  trava.waitLock(20000);
+  try {
+    const item = inserir('Fotos', 'F', {
+      obra_id: obraId,
+      url_drive: 'https://drive.google.com/file/d/' + arquivo.getId() + '/view',
+      data_hora: agora,
+      legenda: legenda
+    });
+    item.data_hora = Utilities.formatDate(agora, fuso, "yyyy-MM-dd'T'HH:mm:ss");
+    return item;
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+// ---------- Drive ----------
+
+/** Pasta raiz das fotos. O id fica salvo nas propriedades do script. */
+function pastaRaiz() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('PASTA_FOTOS_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (err) { /* pasta apagada: cria outra */ }
+  }
+  const existentes = DriveApp.getFoldersByName(NOME_PASTA_RAIZ);
+  const pasta = existentes.hasNext() ? existentes.next() : DriveApp.createFolder(NOME_PASTA_RAIZ);
+  props.setProperty('PASTA_FOTOS_ID', pasta.getId());
+  return pasta;
+}
+
+function subpasta(mae, nome) {
+  const it = mae.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : mae.createFolder(nome);
+}
+
+/** Raiz > "Ana Souza (C1)" > "O3 - 2026-12-05" */
+function pastaDaObra(cliente, obra) {
+  const limpar = (t) => String(t).replace(/[\/\\]/g, '-').trim();
+  const pastaCliente = subpasta(pastaRaiz(), limpar(cliente.nome + ' (' + cliente.id + ')'));
+  return subpasta(pastaCliente, limpar(obra.id + (obra.data ? ' - ' + obra.data : '')));
 }
 
 // ---------- Gravação ----------
@@ -236,6 +311,15 @@ function configurarPlanilha() {
   const col = ABAS.Obras.indexOf('status') + 1;
   const regra = SpreadsheetApp.newDataValidation().requireValueInList(STATUS_VALIDOS, true).build();
   obras.getRange(2, col, obras.getMaxRows() - 1, 1).setDataValidation(regra);
+
+  // Já pede a autorização do Drive e cria a pasta das fotos.
+  configurarDrive();
+}
+
+/** Rode uma vez no editor para autorizar o acesso ao Drive e criar a pasta das fotos. */
+function configurarDrive() {
+  const pasta = pastaRaiz();
+  Logger.log('Pasta das fotos: ' + pasta.getUrl());
 }
 
 /** Preenche as abas vazias com dados de exemplo para a demonstração. */
