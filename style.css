@@ -141,7 +141,27 @@ main { padding: 12px 12px 32px; max-width: 720px; margin: 0 auto; }
   background: var(--primaria); color: #fff; text-decoration: none; font-weight: 600;
 }
 .btn-sec { background: #fff; color: var(--primaria); border: 1px solid var(--primaria); }
-.obs { margin: 0; white-space: pre-wrap; }
+/* Status e observações */
+.status-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.status-opcao {
+  font: inherit; font-size: .9rem; font-weight: 600; min-height: 44px; cursor: pointer;
+  border-radius: 8px; border: 2px solid var(--cor-status); background: #fff; color: var(--cor-status);
+}
+.status-opcao[aria-pressed="true"] { background: var(--cor-status); color: #fff; }
+.status-opcao:disabled { opacity: .6; cursor: default; }
+.status-opcao[aria-pressed="true"]:disabled { opacity: 1; }
+.obs-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.obs-lista li { white-space: pre-wrap; }
+.obs-lista li + li { border-top: 1px solid var(--borda); padding-top: 8px; }
+.obs-lista .obs-data { display: block; font-size: .75rem; color: var(--suave); }
+.obs-lista .obs-vazia { color: var(--suave); }
+.form-obs { display: flex; flex-direction: column; gap: 8px; }
+.form-obs textarea {
+  font: inherit; font-size: 1rem; width: 100%; padding: 10px; min-height: 44px; resize: vertical;
+  border: 1px solid var(--borda); border-radius: 8px;
+}
+.form-obs .btn { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.form-obs .btn:disabled { opacity: .6; }
 
 .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .galeria button {
