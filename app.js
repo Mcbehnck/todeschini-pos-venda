@@ -85,7 +85,8 @@ const modoDemo = () => !CONFIG.API_URL;
 
 async function buscarDados() {
   if (modoDemo()) return DADOS_EXEMPLO;
-  const url = CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') + 'acao=listar';
+  const url = CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') +
+    'acao=listar&chave=' + encodeURIComponent(CONFIG.CHAVE || '');
   let resp;
   try {
     resp = await fetch(url, { redirect: 'follow' });
@@ -94,8 +95,13 @@ async function buscarDados() {
   }
   if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
   const json = await resp.json();
-  if (!json.ok) throw new Error(json.erro || 'Erro ao ler a planilha');
+  if (!json.ok) throw new Error(mensagemErro(json, 'Erro ao ler a planilha'));
   return normalizar(json.dados);
+}
+
+function mensagemErro(json, padrao) {
+  if (json.codigo === 'chave') return json.erro + ' Confira a CHAVE no config.js e a propriedade CHAVE_ACESSO no Apps Script.';
+  return json.erro || padrao;
 }
 
 // Garante listas e ids como texto (a planilha pode devolver números).
@@ -161,7 +167,7 @@ async function enviar(acao, payload) {
   }
   if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
   const json = await resp.json();
-  if (!json.ok) throw new Error(json.erro || 'Erro ao salvar');
+  if (!json.ok) throw new Error(mensagemErro(json, 'Erro ao salvar'));
   return json.item;
 }
 
