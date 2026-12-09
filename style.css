@@ -14,6 +14,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body { margin: 0; }
 
@@ -160,6 +161,36 @@ main { padding: 12px 12px 32px; max-width: 720px; margin: 0 auto; }
 .visualizador .fechar {
   position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 12px;
   background: none; border: 0; color: #fff; font-size: 2rem; width: 44px; height: 44px; cursor: pointer;
+}
+
+/* Cadastros */
+.menu-cadastro { display: flex; flex-direction: column; gap: 8px; }
+.opcao {
+  display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit;
+  background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px;
+}
+.opcao span { font-size: .85rem; color: var(--suave); }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--suave); }
+.form input, .form select, .form textarea {
+  font: inherit; font-size: 1rem; color: var(--texto); width: 100%;
+  padding: 10px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; min-height: 44px;
+}
+.form textarea { resize: vertical; }
+.form [aria-invalid="true"] { border-color: var(--st-pendencia); }
+.form .btn { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.form .btn:disabled { opacity: .6; }
+.link-mini { align-self: flex-start; font-size: .85rem; color: var(--texto); padding: 4px 0; }
+.erro-form { margin: 0; color: var(--st-pendencia); font-size: .9rem; }
+.erro-form:empty { display: none; }
+.aviso-demo {
+  margin: 0 0 12px; padding: 10px 12px; font-size: .85rem; border-radius: 8px;
+  background: #fff6e0; border: 1px solid #f0d58a;
+}
+.aviso {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 40; background: var(--primaria); color: #fff; padding: 10px 16px; border-radius: 99px;
+  font-size: .9rem; box-shadow: 0 4px 12px rgba(0,0,0,.2); max-width: calc(100% - 32px);
 }
 
 @media (min-width: 600px) {

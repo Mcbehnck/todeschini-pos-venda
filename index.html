@@ -12,6 +12,7 @@
     <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>&larr;</button>
     <h1 id="titulo">Obras</h1>
     <span class="selo-demo" id="selo-demo" title="Dados fictícios">Demo</span>
+    <button id="btn-novo" class="btn-icone" type="button" aria-label="Cadastrar" title="Cadastrar">+</button>
     <button id="btn-atualizar" class="btn-icone" type="button" aria-label="Atualizar dados" title="Atualizar">&#x21bb;</button>
   </header>
 
@@ -71,7 +72,76 @@
         <p class="vazio" id="galeria-vazia" hidden>Nenhuma foto registrada.</p>
       </div>
     </section>
+
+    <!-- Menu de cadastros -->
+    <section id="tela-novo" class="tela" hidden>
+      <div class="menu-cadastro">
+        <a class="opcao" href="#novo/obra"><strong>Nova obra</strong><span>Agendar uma montagem</span></a>
+        <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
+        <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
+      </div>
+    </section>
+
+    <!-- Formulários de cadastro -->
+    <section id="tela-form" class="tela" hidden>
+      <p class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: o cadastro fica só nesta tela e some ao recarregar.</p>
+
+      <form id="form-obra" class="cartao form" data-tipo="obra" hidden novalidate>
+        <label>
+          <span>Cliente *</span>
+          <select name="cliente_id" required><option value="">Selecione</option></select>
+          <a class="link-mini" href="#novo/cliente/obra">+ Cadastrar cliente</a>
+        </label>
+        <label>
+          <span>Montador</span>
+          <select name="montador_id"><option value="">Sem montador</option></select>
+          <a class="link-mini" href="#novo/montador/obra">+ Cadastrar montador</a>
+        </label>
+        <label>
+          <span>Data *</span>
+          <input type="date" name="data" required>
+        </label>
+        <label>
+          <span>Status</span>
+          <select name="status"></select>
+        </label>
+        <label>
+          <span>Observação</span>
+          <textarea name="observacao" rows="3" placeholder="Ambientes, horário combinado, cuidados..."></textarea>
+        </label>
+        <p class="erro-form" role="alert"></p>
+        <button type="submit" class="btn">Salvar obra</button>
+      </form>
+
+      <form id="form-cliente" class="cartao form" data-tipo="cliente" hidden novalidate>
+        <label>
+          <span>Nome *</span>
+          <input type="text" name="nome" required autocomplete="off">
+        </label>
+        <label>
+          <span>Endereço</span>
+          <input type="text" name="endereco" autocomplete="off">
+        </label>
+        <label>
+          <span>Telefone</span>
+          <input type="tel" name="telefone" inputmode="tel" placeholder="(51) 99999-0000">
+        </label>
+        <p class="erro-form" role="alert"></p>
+        <button type="submit" class="btn">Salvar cliente</button>
+      </form>
+
+      <form id="form-montador" class="cartao form" data-tipo="montador" hidden novalidate>
+        <label>
+          <span>Nome *</span>
+          <input type="text" name="nome" required autocomplete="off">
+        </label>
+        <p class="erro-form" role="alert"></p>
+        <button type="submit" class="btn">Salvar montador</button>
+      </form>
+    </section>
   </main>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
 
   <div id="visualizador" class="visualizador" hidden>
     <button type="button" class="fechar" id="fechar-visualizador" aria-label="Fechar">&times;</button>
