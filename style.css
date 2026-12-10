@@ -13,14 +13,18 @@
   --barra-fundo: var(--chumbo);
   --barra-ativa: var(--fundo);
   /* Cores dos estados: fogem da paleta de propósito, para serem lidas de longe. */
-  --st-agendada: #2f6fb3;
-  --st-montagem: #c27c0e;
+  --st-aguardando: #2f6fb3;
   --st-pendencia: #c0392b;
+  --st-liberada: #13808a;
+  --st-montagem: #c27c0e;
+  --st-assistencia: #7b3fa0;
   --st-concluida: #2e8b57;
 }
-[data-status="Agendada"] { --cor-status: var(--st-agendada); }
+[data-status="Aguardando vistoria"] { --cor-status: var(--st-aguardando); }
+[data-status="Obra com pendência"] { --cor-status: var(--st-pendencia); }
+[data-status="Liberada"] { --cor-status: var(--st-liberada); }
 [data-status="Em montagem"] { --cor-status: var(--st-montagem); }
-[data-status="Pendência"] { --cor-status: var(--st-pendencia); }
+[data-status="Assistência"] { --cor-status: var(--st-assistencia); }
 [data-status="Concluída"] { --cor-status: var(--st-concluida); }
 
 /* Tema escuro: chumbo no fundo, off-white no texto, mesmo vermelho de destaque. */
@@ -191,25 +195,99 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .fila-item[data-estado="ok"] { opacity: .5; }
 .fila-remover { flex: none; width: 40px; height: 40px; border: 0; background: none; font-size: 1.4rem; color: var(--suave); cursor: pointer; }
 
-/* Status e observações na obra */
-.status-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.status-opcao {
-  font: inherit; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  min-height: 44px; cursor: pointer; border: 2px solid var(--cor-status); background: transparent; color: var(--cor-status);
-}
-.status-opcao[aria-pressed="true"] { background: var(--cor-status); color: #fff; }
-.status-opcao:disabled { opacity: .6; cursor: default; }
-.status-opcao[aria-pressed="true"]:disabled { opacity: 1; }
+/* Observações na obra */
 
-/* Visita agendada na obra */
-.visita-data { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: .85rem; color: var(--suave); }
-.visita-data input { font: inherit; color: var(--chumbo); min-height: 44px; padding: 0 10px; border: 1px solid var(--borda); background: var(--campo); border-radius: 0; }
-.visita-opcoes { display: grid; gap: 6px; }
-.visita-opcao {
-  font: inherit; font-size: .85rem; font-weight: 700; text-align: left;
-  min-height: 44px; padding: 0 14px; cursor: pointer; border: 1px solid var(--borda); background: transparent; color: var(--chumbo);
+/* Visitas da obra */
+.cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.cartao-topo h3 { margin: 0; }
+.btn-mini { min-height: 36px; padding: 6px 12px; font-size: .72rem; }
+.visitas-lista { list-style: none; margin: 0; padding: 0; }
+.visita { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borda); }
+.visita:first-child { border-top: 0; }
+.visita-dia { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; padding: 6px 0; background: var(--chumbo); color: var(--cartao); line-height: 1.1; }
+.visita-dia b { font-size: 1.3rem; }
+.visita-dia small { font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.visita-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.visita-tipo { font-weight: 800; }
+.visita-info { font-size: .8rem; color: var(--suave); }
+.visita-obs { font-size: .85rem; }
+.visita-acoes { flex: none; display: flex; }
+.btn-icone { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--suave); cursor: pointer; }
+.btn-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.btn-icone-perigo:hover, .btn-icone-perigo:focus-visible { color: var(--vermelho); }
+.visita-passada .visita-dia { background: var(--bege); color: var(--suave); }
+.visita-passada .visita-tipo { color: var(--suave); }
+.visita-vazia { padding: 8px 0; color: var(--suave); }
+.visitas-anteriores { margin-top: 8px; border-top: 1px solid var(--borda); }
+.visitas-anteriores summary { padding: 10px 0; cursor: pointer; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.visita-tipos { display: grid; gap: 6px; }
+.visita-tipos button {
+  font: inherit; font-size: .9rem; font-weight: 700; text-align: left; text-transform: none; letter-spacing: 0;
+  min-height: 42px; padding: 0 12px; cursor: pointer; border: 1px solid var(--borda); background: var(--campo); color: var(--chumbo);
 }
-.visita-opcao[aria-pressed="true"] { background: var(--chumbo); border-color: var(--chumbo); color: var(--cartao); }
+.visita-tipos button[aria-pressed="true"] { background: var(--chumbo); border-color: var(--chumbo); color: var(--cartao); }
+.form-par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#dialogo-visita .confirmacao-caixa { max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+#dialogo-visita h2 { margin: 0; }
+#dialogo-visita .acoes .btn { flex: 1; }
+
+.visita-feita .visita-dia { background: var(--bege); color: var(--suave); }
+.visita-feita .visita-tipo { color: var(--suave); }
+.visita-atrasada .visita-dia { background: var(--vermelho); color: #fff; }
+.visita-alerta { font-size: .78rem; font-weight: 700; color: var(--vermelho); }
+.visita-acoes { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.btn-feita { width: auto; }
+@media (max-width: 520px) {
+  .visita { flex-wrap: wrap; }
+  .visita-acoes { width: 100%; padding-left: 64px; justify-content: flex-start; gap: 4px; }
+}
+.status-motivo { margin: -4px 0 10px; font-size: .85rem; color: var(--suave); }
+.pendencia { display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; border-top: 1px solid var(--borda); border-left: 3px solid var(--st-pendencia); }
+.pendencia:first-child { border-top: 0; }
+.pendencia-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pendencia-tipo { font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
+.pendencia-tipo small { font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.pendencia-desc { font-size: .85rem; }
+.pendencia-data { font-size: .78rem; color: var(--suave); }
+.pendencia .btn-mini { width: auto; flex: none; }
+.pendencia-ok { border-left-color: var(--st-concluida); }
+.pendencia-ok .pendencia-tipo { color: var(--suave); text-decoration: line-through; }
+.pend-resumo { margin: 0; font-weight: 700; }
+.pend-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pend-tipos button {
+  font: inherit; font-size: .88rem; font-weight: 700; text-transform: none; letter-spacing: 0;
+  min-height: 40px; padding: 0 12px; cursor: pointer; border: 1px solid var(--borda); background: var(--campo); color: var(--chumbo);
+}
+.pend-tipos button[aria-pressed="true"] { background: var(--st-pendencia); border-color: var(--st-pendencia); color: #fff; }
+#dialogo-pendencias .confirmacao-caixa { max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+#dialogo-pendencias h2 { margin: 0; }
+#dialogo-pendencias .acoes .btn { flex: 1; }
+
+/* Campo de data com calendário do site */
+.campo-data {
+  font: inherit; font-size: 1rem; color: var(--chumbo); text-align: left; text-transform: none; letter-spacing: 0; font-weight: 400;
+  width: 100%; min-height: 44px; padding: 10px 40px 10px 10px; border: 1px solid var(--borda); cursor: pointer;
+  background: var(--campo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2375777b' stroke-width='1.8'%3E%3Cpath d='M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'/%3E%3C/svg%3E") no-repeat right 10px center / 20px;
+}
+.campo-data-vazio { color: var(--suave); }
+.campo-data { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo-data[aria-invalid="true"] { border-color: var(--vermelho); }
+.calendario { z-index: 70; }
+.cal-caixa h2 { margin-bottom: 12px; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-topo strong { font-size: .95rem; letter-spacing: .04em; }
+.cal-seta { width: 44px; height: 44px; border: 1px solid var(--borda); background: transparent; color: var(--chumbo); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-semana span { text-align: center; font-size: .7rem; font-weight: 800; color: var(--suave); padding: 4px 0; }
+.cal-dia { font: inherit; height: 44px; border: 0; background: transparent; color: var(--chumbo); cursor: pointer; font-size: .95rem; }
+.cal-dia:hover { background: var(--bege); }
+.cal-fora { color: var(--suave); opacity: .5; }
+.cal-hoje { box-shadow: inset 0 0 0 2px var(--vermelho); font-weight: 800; }
+.cal-dia[aria-pressed="true"] { background: var(--vermelho); color: #fff; font-weight: 800; }
+.cal-rodape { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.cal-rodape .btn { flex: none; width: auto; margin-left: auto; padding-left: 24px; padding-right: 24px; }
+.cal-rodape [hidden] { display: none; }
+
 .obs-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .obs-lista li { white-space: pre-wrap; }
 .obs-lista li + li { border-top: 1px solid var(--borda); padding-top: 8px; }
@@ -494,8 +572,8 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
     column-gap: 16px; align-items: start; align-content: start;
   }
   #tela-obra .cartao-dados { grid-column: 1; grid-row: 1; }
-  #tela-obra .cartao-visita { grid-column: 1; grid-row: 2; }
-  #tela-obra .cartao-status { grid-column: 1; grid-row: 3; }
+  #tela-obra .cartao-visitas { grid-column: 1; grid-row: 2; }
+  #tela-obra .cartao-pendencias { grid-column: 1; grid-row: 3; }
   #tela-obra .cartao-obs { grid-column: 1; grid-row: 4; }
   #tela-obra .cartao-fotos { grid-column: 2; grid-row: 1 / 6; }
   #tela-obra .btn-largo { grid-column: 1; grid-row: 5; width: auto; justify-self: start; margin-top: 0; padding: 10px 20px; }
