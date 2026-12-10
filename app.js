@@ -68,6 +68,18 @@ function formatarData(iso) {
   return d + '/' + m + '/' + a;
 }
 
+// "Hoje", "Amanhã", "Ontem" ou dd/mm/aaaa.
+function dataRelativa(iso) {
+  const dia = String(iso).slice(0, 10);
+  const deslocar = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  if (dia === deslocar(0)) return 'Hoje';
+  if (dia === deslocar(1)) return 'Amanhã';
+  if (dia === deslocar(-1)) return 'Ontem';
+  return formatarData(dia);
+}
+
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
 function el(tag, attrs, filhos) {
   const n = document.createElement(tag);
   Object.entries(attrs || {}).forEach(([k, v]) => {
@@ -200,6 +212,7 @@ async function carregar() {
     preencherFiltros();
     mostrarEstado(null);
     rotear();
+    if (botao.dataset.clicado) { delete botao.dataset.clicado; avisar('Dados atualizados'); }
   } catch (err) {
     if (err.codigo === 'chave') {
       limparChave();
@@ -474,7 +487,7 @@ function renderLista() {
       ]),
       el('div', {
         class: 'item-info',
-        texto: formatarData(o.data) + ' · ' + (montador ? montador.nome : 'Sem montador') +
+        texto: dataRelativa(o.data) + ' · ' + (montador ? montador.nome : 'Sem montador') +
           (qtdFotos ? ' · ' + qtdFotos + (qtdFotos > 1 ? ' fotos' : ' foto') : '')
       })
     ]);
@@ -482,7 +495,84 @@ function renderLista() {
   });
 
   $('contador').textContent = obras.length + (obras.length === 1 ? ' obra' : ' obras');
+  $('subtitulo').textContent = $('contador').textContent;
   $('lista-vazia').hidden = obras.length > 0;
+}
+
+// ---------- Resumo ----------
+
+function abrirLista(status) {
+  filtros.status = status || '';
+  filtros.montador = filtros.cliente = '';
+  $('filtro-montador').value = $('filtro-cliente').value = '';
+  atualizarChips();
+  location.hash = '#obras';
+}
+
+function renderResumo() {
+  const hoje = hojeISO();
+  const mes = hoje.slice(0, 7);
+  $('subtitulo').textContent = MESES[Number(mes.slice(5)) - 1] + ' ' + mes.slice(0, 4);
+
+  const doMes = dados.obras.filter((o) => String(o.data).slice(0, 7) === mes);
+  const concluidas = doMes.filter((o) => o.status === 'Concluída').length;
+  $('res-total').textContent = doMes.length;
+  $('res-abertas').textContent = doMes.length - concluidas;
+  $('res-concluidas').textContent = concluidas;
+
+  // Barras por status (todas as obras)
+  const total = dados.obras.length || 1;
+  const ul = $('res-status');
+  ul.innerHTML = '';
+  STATUS.forEach((st) => {
+    const qtd = dados.obras.filter((o) => o.status === st).length;
+    const pct = Math.round((qtd / total) * 100);
+    ul.appendChild(el('li', {}, [el('button', {
+      type: 'button', class: 'barra-status', 'data-status': st, onclick: () => abrirLista(st)
+    }, [
+      el('span', { class: 'barra-nome', texto: st }),
+      el('span', { class: 'barra-pct', texto: pct + '%' }),
+      el('span', { class: 'anel', style: '--pct:' + pct, texto: String(qtd) }),
+      el('span', { class: 'barra-trilho' }, [el('span', { style: 'width:' + pct + '%' })])
+    ])]));
+  });
+
+  // Próximas: a partir de hoje, sem as concluídas
+  const proximas = dados.obras
+    .filter((o) => o.status !== 'Concluída' && String(o.data).slice(0, 10) >= hoje)
+    .sort((a, b) => String(a.data).localeCompare(String(b.data)))
+    .slice(0, 5);
+  const lp = $('res-proximas');
+  lp.innerHTML = '';
+  proximas.forEach((o) => {
+    const c = porId(dados.clientes, o.cliente_id) || {};
+    const m = porId(dados.montadores, o.montador_id);
+    lp.appendChild(el('li', {}, [el('a', { href: '#obra/' + encodeURIComponent(o.id), 'data-status': o.status }, [
+      el('span', { class: 'prox-data', texto: dataRelativa(o.data) }),
+      el('span', { class: 'prox-meio' }, [
+        el('strong', { texto: c.nome || '(cliente removido)' }),
+        el('small', { texto: m ? m.nome : 'Sem montador' })
+      ]),
+      el('span', { class: 'ponto' })
+    ])]));
+  });
+  $('res-proximas-vazia').hidden = proximas.length > 0;
+
+  // Alertas
+  const pend = dados.obras.filter((o) => o.status === 'Pendência').length;
+  const atrasadas = dados.obras.filter((o) => o.status === 'Agendada' && String(o.data).slice(0, 10) < hoje).length;
+  const deHoje = dados.obras.filter((o) => String(o.data).slice(0, 10) === hoje && o.status !== 'Concluída').length;
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  const itens = [];
+  if (deHoje) itens.push({ tipo: 'hoje', texto: plural(deHoje, 'obra marcada para hoje', 'obras marcadas para hoje'), acao: () => abrirLista('') });
+  if (pend) itens.push({ tipo: 'pendencia', texto: plural(pend, 'obra com pendência', 'obras com pendência'), acao: () => abrirLista('Pendência') });
+  if (atrasadas) itens.push({ tipo: 'atraso', texto: plural(atrasadas, 'obra agendada com data passada', 'obras agendadas com data passada'), acao: () => abrirLista('Agendada') });
+  const box = $('res-alertas');
+  box.innerHTML = '';
+  if (!itens.length) box.appendChild(el('p', { class: 'vazio', texto: 'Tudo em dia.' }));
+  itens.forEach((i) => box.appendChild(el('button', { type: 'button', class: 'alerta alerta-' + i.tipo, onclick: i.acao }, [
+    el('span', { class: 'alerta-icone', texto: '!' }), el('span', { texto: i.texto })
+  ])));
 }
 
 // ---------- Tela da obra ----------
@@ -490,7 +580,7 @@ function renderLista() {
 function renderObra(id) {
   const o = porId(dados.obras, id);
   if (!o) {
-    if (dados.obras.length) location.hash = ''; // id inexistente: volta para a lista
+    if (dados.obras.length) location.hash = '#obras'; // id inexistente: volta para a lista
     return;
   }
   const cliente = porId(dados.clientes, o.cliente_id) || {};
@@ -791,43 +881,61 @@ function fecharFoto() {
 
 // ---------- Navegação ----------
 
-// Rotas: "" lista | #obra/ID | #novo | #novo/(obra|cliente|montador)[/obra]
+// Rotas: "" resumo | #obras | #ajustes | #obra/ID | #novo | #novo/(obra|cliente|montador)[/obra]
+const ABAS = ['resumo', 'lista', 'novo', 'ajustes'];
+const TITULOS = { resumo: 'Resumo', lista: 'Obras', obra: 'Obra', novo: 'Cadastros', ajustes: 'Ajustes' };
+let abaAnterior = { tela: 'resumo', hash: '' }; // para onde o "voltar" leva a partir da obra
+
 function lerRota() {
   const h = location.hash;
   let m = h.match(/^#obra\/(.+)$/);
-  if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
-  if (h === '#novo') return { tela: 'novo', voltar: '' };
+  if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: abaAnterior.hash };
+  if (h === '#obras') return { tela: 'lista' };
+  if (h === '#ajustes') return { tela: 'ajustes' };
+  if (h === '#novo') return { tela: 'novo' };
   m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
-  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#novo' };
-  return { tela: 'lista', voltar: '' };
+  if (m) {
+    const voltar = m[2] ? '#novo/' + m[2] : m[1] === 'obra' ? abaAnterior.hash : '#novo';
+    return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: voltar };
+  }
+  return { tela: 'resumo' };
 }
 
 function rotear() {
   fecharFoto();
-  if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
+  if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; $('subtitulo').textContent = ''; return; }
   const r = lerRota();
-  ['lista', 'obra', 'novo', 'form'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
-  $('btn-voltar').hidden = r.tela === 'lista';
-  $('btn-novo').hidden = r.tela !== 'lista';
-  $('titulo').textContent =
-    r.tela === 'obra' ? 'Obra' : r.tela === 'novo' ? 'Cadastrar' : r.tela === 'form' ? ROTULOS[r.tipo] : 'Obras';
+  if (r.tela === 'resumo' || r.tela === 'lista') abaAnterior = { tela: r.tela, hash: location.hash };
+  ['resumo', 'lista', 'obra', 'novo', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
+  $('btn-voltar').hidden = ABAS.includes(r.tela);
+  $('titulo').textContent = r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
+  $('subtitulo').textContent = '';
+  const ativa = r.tela === 'obra' ? abaAnterior.tela : r.tela === 'form' && r.tipo !== 'obra' ? 'novo' : r.tela;
+  document.querySelectorAll('#barra [data-aba]').forEach((a) => {
+    if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
   else if (r.tela === 'lista') renderLista();
+  else if (r.tela === 'resumo') renderResumo();
+  else if (r.tela === 'ajustes') {
+    $('ajustes-origem').textContent = modoDemo()
+      ? 'Modo demonstração: dados de exemplo.'
+      : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados da planilha.';
+  }
   window.scrollTo(0, 0);
 }
 
 function iniciar() {
   $('selo-demo').hidden = !modoDemo();
   configurarFiltros();
-  $('btn-atualizar').addEventListener('click', carregar);
+  $('btn-atualizar').addEventListener('click', (e) => { e.currentTarget.dataset.clicado = '1'; carregar(); });
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
   configurarFotos();
   $('form-senha').addEventListener('submit', entrar);
   $('btn-sair').addEventListener('click', sair);
   $('form-obs').addEventListener('submit', salvarObservacao);
-  $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
   $('visualizador').addEventListener('click', (e) => { if (e.target.id === 'visualizador') fecharFoto(); });

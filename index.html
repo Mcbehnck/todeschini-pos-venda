@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f1f1f">
+  <meta name="theme-color" content="#0e0e10">
+  <meta name="color-scheme" content="dark">
   <title>Pós-venda | Montagens</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="topo">
-    <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>&larr;</button>
-    <h1 id="titulo">Obras</h1>
+    <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="titulo">Resumo</h1>
+    <span class="pilula" id="subtitulo"></span>
     <span class="selo-demo" id="selo-demo" title="Dados fictícios">Demo</span>
-    <button id="btn-novo" class="btn-icone" type="button" aria-label="Cadastrar" title="Cadastrar">+</button>
-    <button id="btn-atualizar" class="btn-icone" type="button" aria-label="Atualizar dados" title="Atualizar">&#x21bb;</button>
   </header>
 
   <main>
@@ -34,6 +36,31 @@
       <p id="estado-msg"></p>
       <button type="button" id="btn-tentar" class="btn" hidden>Tentar de novo</button>
     </div>
+
+    <!-- Resumo -->
+    <section id="tela-resumo" class="tela" hidden>
+      <div class="cartao">
+        <h3 class="rotulo">Obras do mês</h3>
+        <p class="numero-grande" id="res-total"></p>
+        <div class="colunas">
+          <div><span class="ponto" data-status="Em montagem"></span>Em aberto<strong id="res-abertas"></strong></div>
+          <div><span class="ponto" data-status="Concluída"></span>Concluídas<strong id="res-concluidas"></strong></div>
+        </div>
+      </div>
+      <div class="cartao">
+        <h3 class="rotulo">Obras por status</h3>
+        <ul class="barras" id="res-status"></ul>
+      </div>
+      <div class="cartao">
+        <h3 class="rotulo">Próximas obras</h3>
+        <ul class="proximas" id="res-proximas"></ul>
+        <p class="vazio" id="res-proximas-vazia" hidden>Nenhuma obra agendada.</p>
+      </div>
+      <div class="cartao">
+        <h3 class="rotulo">Atenção</h3>
+        <div class="alertas" id="res-alertas"></div>
+      </div>
+    </section>
 
     <!-- Lista de obras -->
     <section id="tela-lista" class="tela">
@@ -124,7 +151,20 @@
         <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
         <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
       </div>
-      <button type="button" id="btn-sair" class="link sair">Sair deste celular</button>
+    </section>
+
+    <!-- Ajustes -->
+    <section id="tela-ajustes" class="tela" hidden>
+      <div class="cartao">
+        <h3 class="rotulo">Dados</h3>
+        <p class="senha-texto" id="ajustes-origem"></p>
+        <button type="button" id="btn-atualizar" class="btn">Atualizar dados</button>
+      </div>
+      <div class="cartao">
+        <h3 class="rotulo">Acesso</h3>
+        <p class="senha-texto">A senha fica guardada neste celular. Saia se o aparelho for de outra pessoa.</p>
+        <button type="button" id="btn-sair" class="btn btn-sec btn-perigo">Sair deste celular</button>
+      </div>
     </section>
 
     <!-- Formulários de cadastro -->
@@ -186,6 +226,24 @@
     </section>
   </main>
 
+  <nav class="barra" id="barra" aria-label="Navegação">
+    <a href="#" data-aba="resumo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg><span>Resumo</span>
+    </a>
+    <a href="#obras" data-aba="lista">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Obras</span>
+    </a>
+    <a href="#novo/obra" class="barra-mais" aria-label="Nova obra">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </a>
+    <a href="#novo" data-aba="novo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M18 14c2 .7 3 2.8 3 6"/></svg><span>Cadastros</span>
+    </a>
+    <a href="#ajustes" data-aba="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Ajustes</span>
+    </a>
+  </nav>
+
   <div id="aviso" class="aviso" role="status" hidden></div>
 
   <div id="visualizador" class="visualizador" hidden>
@@ -195,7 +253,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
