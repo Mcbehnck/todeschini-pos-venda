@@ -445,11 +445,14 @@ html .escolha-opcao.escolhido .escolha-detalhe { color: rgba(255, 255, 255, .88)
 /* ===== Agenda ===== */
 .agenda { display: flex; flex-direction: column; gap: 12px; }
 .agenda-nav { display: flex; align-items: center; gap: 4px; }
-.agenda-semana { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 10px; border-radius: var(--r-botao); font-size: .95rem; transition: background var(--t); }
-.agenda-semana svg { color: var(--suave); }
-@media (hover: hover) { .agenda-semana:hover { background: var(--bege); } }
-.agenda-semana:active { background: var(--bege); }
-.app-pc .agenda-semana { flex: none; min-width: 240px; }
+.agenda-nav { justify-content: space-between; }
+.agenda-semana { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: .95rem; background: var(--cartao); color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--borda), var(--sombra); transition: background var(--t), box-shadow var(--t); }
+.agenda-semana svg { color: var(--vermelho); flex: none; }
+.agenda-semana strong { white-space: nowrap; }
+@media (hover: hover) { .agenda-semana:hover { box-shadow: inset 0 0 0 1.5px var(--vermelho), var(--sombra); } }
+.agenda-semana:active { background: color-mix(in srgb, var(--vermelho) 8%, var(--cartao)); box-shadow: inset 0 0 0 1.5px var(--vermelho); }
+.app-pc .agenda-nav { justify-content: flex-start; gap: 8px; }
+.app-pc .agenda-semana { flex: none; min-width: 260px; }
 .faixa-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .faixa-dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border-radius: 12px; background: var(--cartao); box-shadow: var(--sombra); font-size: .72rem; color: var(--suave); min-height: 64px; transition: background var(--t), color var(--t); }
 .faixa-dia strong { font-size: 1.05rem; color: var(--texto); }

@@ -37,8 +37,8 @@ export function Agenda() {
     <div className="agenda-nav">
       <button className="botao-icone" onClick={() => setDia(somarDias(dia, -7))} aria-label="Semana anterior"><Icone nome="voltar" /></button>
       <button className="agenda-semana" onClick={() => setEscolherSemana(true)} aria-haspopup="dialog" aria-label={`Semana de ${titulo}. Escolher outra semana`}>
+        <Icone nome="agenda" tamanho={18} />
         <strong>{titulo}</strong>
-        <Icone nome="abaixo" tamanho={18} />
       </button>
       <button className="botao-icone" onClick={() => setDia(somarDias(dia, 7))} aria-label="Próxima semana"><Icone nome="avancar" /></button>
       <button className="botao pequeno" onClick={() => setDia(hj)} disabled={dia === hj}>Hoje</button>
