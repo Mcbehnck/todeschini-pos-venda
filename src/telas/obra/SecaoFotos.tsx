@@ -142,6 +142,7 @@ function Visualizador({ fotos, inicio, aoFechar }: { fotos: Foto[]; inicio: numb
   const [i, setI] = useState(inicio);
   const [arraste, setArraste] = useState(0);
   const toque = useRef<{ x: number; y: number } | null>(null);
+  const caixa = useRef<HTMLDivElement>(null);
   const indice = Math.min(i, fotos.length - 1);
   const foto = fotos[indice];
   const ir = (n: number) => setI((a) => Math.max(0, Math.min(fotos.length - 1, a + n)));
@@ -149,7 +150,8 @@ function Visualizador({ fotos, inicio, aoFechar }: { fotos: Foto[]; inicio: numb
   useEffect(() => {
     document.body.classList.add('sem-rolagem');
     const tecla = (e: KeyboardEvent) => {
-      if (document.querySelector('.modal-fundo')) return;
+      // Só responde se o visualizador for a camada de cima (uma confirmação aberta por cima tem prioridade).
+      if (caixa.current && document.body.lastElementChild !== caixa.current) return;
       if (e.key === 'ArrowLeft') ir(-1);
       if (e.key === 'ArrowRight') ir(1);
       if (e.key === 'Escape') aoFechar();
@@ -169,6 +171,7 @@ function Visualizador({ fotos, inicio, aoFechar }: { fotos: Foto[]; inicio: numb
 
   return createPortal(
     <div
+      ref={caixa}
       className="visualizador"
       role="dialog"
       aria-modal="true"
