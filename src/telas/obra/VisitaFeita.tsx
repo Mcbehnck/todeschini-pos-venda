@@ -4,9 +4,9 @@ import { criarId, useDados, type Operacao } from '../../estado/Dados';
 import { useAvisar } from '../../estado/Avisos';
 import { Modal } from '../../componentes/Modal';
 import { CampoData } from '../../componentes/Calendario';
-import { CampoHora, CampoMontador, Rotulo } from '../../componentes/Campos';
+import { CampoHora, CampoTipoVisita, CampoMontador, Rotulo } from '../../componentes/Campos';
 import { agoraHora, hoje, somarDias } from '../../regras/datas';
-import { NOME_FASE, NOME_VISITA, SEQUENCIA_VISITAS, TIPOS_PENDENCIA, faseDaVisita, proximoTipo } from '../../regras/visitas';
+import { NOME_FASE, NOME_VISITA, TIPOS_PENDENCIA, faseDaVisita, proximoTipo } from '../../regras/visitas';
 
 /** Registra a visita feita, as pendências encontradas e sugere a próxima visita. */
 export function VisitaFeita({ visita, obra, aoFechar }: { visita: Visita; obra: Obra; aoFechar: () => void }) {
@@ -100,9 +100,7 @@ export function VisitaFeita({ visita, obra, aoFechar }: { visita: Visita; obra: 
           {agendar && (
             <>
               <Rotulo texto="Tipo">
-                <select className="campo" value={prox.tipo} onChange={(e) => setProx({ ...prox, tipo: e.target.value as TipoVisita })}>
-                  {SEQUENCIA_VISITAS.map((t) => <option key={t} value={t}>{NOME_VISITA[t]}</option>)}
-                </select>
+                <CampoTipoVisita valor={prox.tipo} aoMudar={(t) => setProx({ ...prox, tipo: t })} />
               </Rotulo>
               <div className="form-linha">
                 <Rotulo texto="Data"><CampoData rotulo="Data da próxima visita" valor={prox.data} aoMudar={(d) => setProx({ ...prox, data: d })} /></Rotulo>
