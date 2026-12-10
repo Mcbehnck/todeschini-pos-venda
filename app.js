@@ -465,6 +465,8 @@ function mostrarForm(r) {
   f.querySelector('.erro-form').textContent = '';
   f.querySelector('button[type="submit"]').textContent = editando ? 'Salvar alterações' : 'Salvar ' + r.tipo;
   $('aviso-demo').hidden = !modoDemo();
+  const btnExcluir = f.querySelector('[data-excluir]');
+  if (btnExcluir) btnExcluir.hidden = !editando;
   $('form-caixa').classList.toggle('form-caixa-larga', r.tipo !== 'montador');
   if (editando) {
     const item = porId(dados[LISTAS[r.tipo]], editando);
@@ -575,6 +577,8 @@ function configurarCadastros() {
       if (m) c.value = m(c.value.replace(/\D/g, ''));
     });
     f.querySelector('[data-cancelar]').addEventListener('click', fecharForm);
+    const ex = f.querySelector('[data-excluir]');
+    if (ex) ex.addEventListener('click', () => excluirCadastro(t));
   });
   const fo = $('form-obra');
   fo.elements.cliente_id.addEventListener('change', atualizarClienteObra);
@@ -591,6 +595,60 @@ function configurarCadastros() {
     const n = Math.min(50, Math.max(0, (Number(campo.value) || 0) + Number(b.dataset.passo)));
     campo.value = n || '';
   }));
+}
+
+// Excluir cliente ou montador (aberto em edição).
+// Cliente com obras não sai: o Code.gs apagaria as obras junto.
+// Montador sai depois de ser tirado das obras e visitas, que ficam sem montador.
+async function excluirCadastro(tipo) {
+  const f = $('form-' + tipo);
+  const id = f.dataset.editando;
+  const item = id && porId(dados[LISTAS[tipo]], id);
+  if (!item) return;
+  const erro = f.querySelector('.erro-form');
+  erro.textContent = '';
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  let refs = [];
+  let texto;
+  if (tipo === 'cliente') {
+    const obras = dados.obras.filter((o) => o.cliente_id === id).length;
+    if (obras) {
+      erro.textContent = item.nome + ' tem ' + plural(obras, 'obra', 'obras') + '. Exclua as obras antes de excluir o cliente.';
+      return;
+    }
+    texto = item.nome + ' sai da lista de clientes. Isso não pode ser desfeito aqui.';
+  } else {
+    refs = ['obras', 'visitas'].flatMap((c) => (dados[c] || []).filter((x) => x.montador_id === id).map((x) => [c, x.id]));
+    const obras = refs.filter((r) => r[0] === 'obras').length;
+    const visitas = refs.length - obras;
+    const partes = [obras && plural(obras, 'obra', 'obras'), visitas && plural(visitas, 'visita', 'visitas')].filter(Boolean);
+    texto = item.nome + ' sai da lista de montadores.' +
+      (partes.length ? ' ' + partes.join(' e ') + ' ficam sem montador.' : '') + ' Isso não pode ser desfeito aqui.';
+  }
+  if (!(await confirmar(tipo === 'cliente' ? 'Excluir cliente?' : 'Excluir montador?', texto))) return;
+
+  const botao = f.querySelector('[data-excluir]');
+  botao.disabled = true;
+  botao.textContent = 'Excluindo...';
+  try {
+    for (const [colecao, rid] of refs) {
+      await enviar('atualizar', { colecao: colecao, id: rid, campos: { montador_id: '' } });
+      porId(dados[colecao], rid).montador_id = '';
+    }
+    await enviar('excluir', { colecao: LISTAS[tipo], id: id });
+    dados[LISTAS[tipo]] = dados[LISTAS[tipo]].filter((x) => x.id !== id);
+    guardarCache();
+    limparForm(f);
+    f.dataset.editando = '';
+    avisar(tipo === 'cliente' ? 'Cliente excluído' : 'Montador excluído');
+    location.hash = '#ajustes';
+  } catch (err) {
+    guardarCache();
+    erro.textContent = 'Não foi possível excluir. ' + err.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Excluir';
+  }
 }
 
 // Listas de clientes e montadores em Ajustes (só no computador).
