@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f1f1f">
+  <meta name="theme-color" content="#f3efe6">
   <title>Pós-venda | Montagens</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header class="topo">
-    <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>&larr;</button>
+    <button id="btn-voltar" class="btn-voltar" type="button" aria-label="Voltar" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
     <h1 id="titulo">Obras</h1>
     <span class="selo-demo" id="selo-demo" title="Dados fictícios">Demo</span>
-    <button id="btn-novo" class="btn-icone" type="button" aria-label="Cadastrar" title="Cadastrar">+</button>
-    <button id="btn-atualizar" class="btn-icone" type="button" aria-label="Atualizar dados" title="Atualizar">&#x21bb;</button>
   </header>
 
   <main>
@@ -37,20 +37,9 @@
 
     <!-- Lista de obras -->
     <section id="tela-lista" class="tela">
-      <form class="filtros" id="filtros" autocomplete="off">
-        <label>
-          <span>Montador</span>
-          <select id="filtro-montador"><option value="">Todos</option></select>
-        </label>
-        <label>
-          <span>Cliente</span>
-          <select id="filtro-cliente"><option value="">Todos</option></select>
-        </label>
-        <div class="chips" id="filtro-status" role="group" aria-label="Status"></div>
-        <button type="button" id="btn-limpar" class="link">Limpar filtros</button>
-      </form>
+      <div class="chips" id="filtro-status" role="group" aria-label="Filtrar por status"></div>
 
-      <p class="contador" id="contador"></p>
+      <p class="contador" id="contador" hidden></p>
       <ul class="lista-obras" id="lista-obras"></ul>
       <p class="vazio" id="lista-vazia" hidden>Nenhuma obra encontrada com esses filtros.</p>
     </section>
@@ -72,21 +61,6 @@
           <a id="obra-ligar" class="btn" href="#">Ligar</a>
           <a id="obra-mapa" class="btn btn-sec" href="#" target="_blank" rel="noopener">Abrir no mapa</a>
         </div>
-      </div>
-
-      <div class="cartao">
-        <h3>Status</h3>
-        <div class="status-opcoes" id="status-opcoes" role="group" aria-label="Alterar status"></div>
-      </div>
-
-      <div class="cartao">
-        <h3>Observações</h3>
-        <ul id="obra-obs" class="obs-lista"></ul>
-        <form id="form-obs" class="form-obs" novalidate>
-          <textarea name="texto" rows="2" placeholder="Nova observação (ex.: falta puxador do aéreo)" aria-label="Nova observação"></textarea>
-          <p class="erro-form" role="alert"></p>
-          <button type="submit" class="btn">Adicionar observação</button>
-        </form>
       </div>
 
       <div class="cartao">
@@ -115,16 +89,44 @@
           </div>
         </div>
       </div>
+
+      <div class="cartao">
+        <h3>Status</h3>
+        <div class="status-opcoes" id="status-opcoes" role="group" aria-label="Alterar status"></div>
+      </div>
+
+      <div class="cartao">
+        <h3>Observações</h3>
+        <ul id="obra-obs" class="obs-lista"></ul>
+        <form id="form-obs" class="form-obs" novalidate>
+          <textarea name="texto" rows="2" placeholder="Nova observação (ex.: falta puxador do aéreo)" aria-label="Nova observação"></textarea>
+          <p class="erro-form" role="alert"></p>
+          <button type="submit" class="btn">Adicionar observação</button>
+        </form>
+      </div>
+
     </section>
 
-    <!-- Menu de cadastros -->
-    <section id="tela-novo" class="tela" hidden>
-      <div class="menu-cadastro">
-        <a class="opcao" href="#novo/obra"><strong>Nova obra</strong><span>Agendar uma montagem</span></a>
-        <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
-        <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
+    <!-- Ajustes -->
+    <section id="tela-ajustes" class="tela" hidden>
+      <div class="cartao">
+        <h3 class="rotulo">Cadastros</h3>
+        <div class="menu-cadastro">
+          <a class="opcao" href="#novo/obra"><strong>Nova obra</strong><span>Agendar uma montagem</span></a>
+          <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
+          <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
+        </div>
       </div>
-      <button type="button" id="btn-sair" class="link sair">Sair deste celular</button>
+      <div class="cartao">
+        <h3 class="rotulo">Dados</h3>
+        <p class="senha-texto" id="ajustes-origem"></p>
+        <button type="button" id="btn-atualizar" class="btn">Atualizar dados</button>
+      </div>
+      <div class="cartao">
+        <h3 class="rotulo">Acesso</h3>
+        <p class="senha-texto">A senha fica guardada neste celular. Saia se o aparelho for de outra pessoa.</p>
+        <button type="button" id="btn-sair" class="btn btn-sec btn-perigo">Sair deste celular</button>
+      </div>
     </section>
 
     <!-- Formulários de cadastro -->
@@ -186,6 +188,15 @@
     </section>
   </main>
 
+  <nav class="barra" id="barra" aria-label="Navegação">
+    <a href="#" data-aba="lista">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7"/><rect x="3" y="13" width="7" height="7"/><path d="M13 6h8M13 9h5M13 15h8M13 18h5"/></svg><span>Obras</span>
+    </a>
+    <a href="#ajustes" data-aba="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><rect x="14" y="5" width="4" height="4"/><rect x="8" y="15" width="4" height="4"/></svg><span>Ajustes</span>
+    </a>
+  </nav>
+
   <div id="aviso" class="aviso" role="status" hidden></div>
 
   <div id="visualizador" class="visualizador" hidden>
@@ -195,7 +206,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

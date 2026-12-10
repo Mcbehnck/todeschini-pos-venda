@@ -54,7 +54,7 @@ const DADOS_EXEMPLO = {
 // ---------- Estado ----------
 
 let dados = { clientes: [], montadores: [], obras: [], fotos: [] };
-const filtros = { montador: '', cliente: '', status: '' };
+const filtros = { status: '' };
 
 const $ = (id) => document.getElementById(id);
 
@@ -66,6 +66,16 @@ function formatarData(iso) {
   if (!iso) return '';
   const [a, m, d] = String(iso).slice(0, 10).split('-');
   return d + '/' + m + '/' + a;
+}
+
+// "Hoje", "Amanhã", "Ontem" ou dd/mm/aaaa.
+function dataRelativa(iso) {
+  const dia = String(iso).slice(0, 10);
+  const deslocar = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  if (dia === deslocar(0)) return 'Hoje';
+  if (dia === deslocar(1)) return 'Amanhã';
+  if (dia === deslocar(-1)) return 'Ontem';
+  return formatarData(dia);
 }
 
 function el(tag, attrs, filhos) {
@@ -197,9 +207,9 @@ async function carregar() {
   try {
     dados = await buscarDados();
     liberar();
-    preencherFiltros();
     mostrarEstado(null);
     rotear();
+    if (botao.dataset.clicado) { delete botao.dataset.clicado; avisar('Dados atualizados'); }
   } catch (err) {
     if (err.codigo === 'chave') {
       limparChave();
@@ -360,7 +370,6 @@ async function salvarForm(ev) {
   try {
     const item = normalizar({ [LISTAS[tipo]]: [await enviar(ACOES[tipo], payload)] })[LISTAS[tipo]][0];
     dados[LISTAS[tipo]].push(item);
-    preencherFiltros();
     f.reset();
     f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
     avisar(SUCESSO[tipo]);
@@ -375,7 +384,7 @@ async function salvarForm(ev) {
     } else if (tipo === 'obra') {
       location.hash = '#obra/' + encodeURIComponent(item.id);
     } else {
-      location.hash = '#novo';
+      location.hash = '#ajustes';
     }
   } catch (err) {
     erro.textContent = 'Não foi possível salvar. ' + err.message;
@@ -405,35 +414,17 @@ function preencherOpcoes(select, itens) {
   select.value = itens.some((i) => i.id === atual) ? atual : '';
 }
 
-function preencherFiltros() {
-  preencherOpcoes($('filtro-montador'), dados.montadores);
-  preencherOpcoes($('filtro-cliente'), dados.clientes);
-  filtros.montador = $('filtro-montador').value;
-  filtros.cliente = $('filtro-cliente').value;
-}
-
 function configurarFiltros() {
-  const selMont = $('filtro-montador');
-  const selCli = $('filtro-cliente');
   const chips = $('filtro-status');
-  ['', ...STATUS].forEach((s) => {
+  ['', ...STATUS].forEach((st) => {
     chips.appendChild(el('button', {
       type: 'button',
       class: 'chip',
-      'data-valor': s,
-      'aria-pressed': String(s === filtros.status),
-      texto: s || 'Todos',
-      onclick: () => { filtros.status = s; atualizarChips(); renderLista(); }
+      'data-valor': st,
+      'aria-pressed': String(st === filtros.status),
+      texto: st || 'Todas',
+      onclick: () => { filtros.status = st; atualizarChips(); renderLista(); }
     }));
-  });
-
-  selMont.addEventListener('change', () => { filtros.montador = selMont.value; renderLista(); });
-  selCli.addEventListener('change', () => { filtros.cliente = selCli.value; renderLista(); });
-  $('btn-limpar').addEventListener('click', () => {
-    filtros.montador = filtros.cliente = filtros.status = '';
-    selMont.value = selCli.value = '';
-    atualizarChips();
-    renderLista();
   });
 }
 
@@ -446,9 +437,7 @@ function atualizarChips() {
 function obrasFiltradas() {
   return dados.obras
     .filter((o) =>
-      (!filtros.montador || o.montador_id === filtros.montador) &&
-      (!filtros.cliente || o.cliente_id === filtros.cliente) &&
-      (!filtros.status || o.status === filtros.status))
+      !filtros.status || o.status === filtros.status)
     .sort((a, b) => String(b.data).localeCompare(String(a.data)));
 }
 
@@ -462,21 +451,26 @@ function renderLista() {
     const montador = porId(dados.montadores, o.montador_id);
     const qtdFotos = dados.fotos.filter((f) => f.obra_id === o.id).length;
 
+    const fotos = dados.fotos.filter((f) => f.obra_id === o.id)
+      .sort((a, b) => String(b.data_hora).localeCompare(String(a.data_hora)));
+    const miniatura = fotos.length
+      ? el('img', { class: 'item-foto', src: urlImagem(fotos[0].url_drive, 240), alt: '', loading: 'lazy' })
+      : el('span', { class: 'item-foto item-sem-foto', 'aria-hidden': 'true' });
+    if (!fotos.length) miniatura.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
     const botao = el('button', {
       type: 'button',
       class: 'item-obra',
       'data-status': o.status,
       onclick: () => { location.hash = '#obra/' + encodeURIComponent(o.id); }
     }, [
-      el('div', { class: 'item-linha' }, [
+      miniatura,
+      el('span', { class: 'item-meio' }, [
         el('span', { class: 'item-cliente', texto: cliente ? cliente.nome : '(cliente removido)' }),
-        el('span', { class: 'status', 'data-status': o.status, texto: o.status })
+        el('span', { class: 'item-info', texto: montador ? montador.nome : 'Sem montador' }),
+        el('span', { class: 'item-data', texto: dataRelativa(o.data) + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
       ]),
-      el('div', {
-        class: 'item-info',
-        texto: formatarData(o.data) + ' · ' + (montador ? montador.nome : 'Sem montador') +
-          (qtdFotos ? ' · ' + qtdFotos + (qtdFotos > 1 ? ' fotos' : ' foto') : '')
-      })
+      el('span', { class: 'status', 'data-status': o.status, texto: o.status })
     ]);
     ul.appendChild(el('li', {}, [botao]));
   });
@@ -791,43 +785,52 @@ function fecharFoto() {
 
 // ---------- Navegação ----------
 
-// Rotas: "" lista | #obra/ID | #novo | #novo/(obra|cliente|montador)[/obra]
+// Rotas: "" lista | #ajustes | #obra/ID | #novo/(obra|cliente|montador)[/obra]
+const ABAS = ['lista', 'ajustes'];
+const TITULOS = { lista: 'Obras', obra: 'Obra', ajustes: 'Ajustes' };
+
 function lerRota() {
   const h = location.hash;
   let m = h.match(/^#obra\/(.+)$/);
   if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
-  if (h === '#novo') return { tela: 'novo', voltar: '' };
+  if (h === '#ajustes' || h === '#novo') return { tela: 'ajustes' };
   m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
-  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#novo' };
-  return { tela: 'lista', voltar: '' };
+  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#ajustes' };
+  return { tela: 'lista' };
 }
 
 function rotear() {
   fecharFoto();
   if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
-  ['lista', 'obra', 'novo', 'form'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
-  $('btn-voltar').hidden = r.tela === 'lista';
-  $('btn-novo').hidden = r.tela !== 'lista';
-  $('titulo').textContent =
-    r.tela === 'obra' ? 'Obra' : r.tela === 'novo' ? 'Cadastrar' : r.tela === 'form' ? ROTULOS[r.tipo] : 'Obras';
+  ['lista', 'obra', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
+  $('btn-voltar').hidden = ABAS.includes(r.tela);
+  $('titulo').textContent = r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
+  const ativa = r.tela === 'obra' ? 'lista' : r.tela === 'form' ? 'ajustes' : r.tela;
+  document.querySelectorAll('#barra [data-aba]').forEach((a) => {
+    if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
   else if (r.tela === 'lista') renderLista();
+  else if (r.tela === 'ajustes') {
+    $('ajustes-origem').textContent = modoDemo()
+      ? 'Modo demonstração: dados de exemplo.'
+      : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados da planilha.';
+  }
   window.scrollTo(0, 0);
 }
 
 function iniciar() {
   $('selo-demo').hidden = !modoDemo();
   configurarFiltros();
-  $('btn-atualizar').addEventListener('click', carregar);
+  $('btn-atualizar').addEventListener('click', (e) => { e.currentTarget.dataset.clicado = '1'; carregar(); });
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
   configurarFotos();
   $('form-senha').addEventListener('submit', entrar);
   $('btn-sair').addEventListener('click', sair);
   $('form-obs').addEventListener('submit', salvarObservacao);
-  $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
   $('visualizador').addEventListener('click', (e) => { if (e.target.id === 'visualizador') fecharFoto(); });
