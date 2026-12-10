@@ -159,7 +159,7 @@ export function NovaObra({ aoFechar }: { aoFechar: () => void }) {
               </select>
             </Rotulo>
             <Rotulo texto="Data"><CampoData rotulo="Data da primeira visita" valor={visita.data} aoMudar={(d) => setVisita({ ...visita, data: d })} /></Rotulo>
-            <Rotulo texto="Hora"><CampoHora valor={visita.hora} aoMudar={(h) => setVisita({ ...visita, hora: h })} /></Rotulo>
+            <Rotulo texto="Hora"><CampoHora rotulo="Hora da primeira visita" valor={visita.hora} aoMudar={(h) => setVisita({ ...visita, hora: h })} data={visita.data} montador={visita.montador} /></Rotulo>
             <Rotulo texto="Montador" className="largo2">
               <CampoMontador valor={visita.montador} aoMudar={(m) => setVisita({ ...visita, montador: m, mexeu: true })} data={visita.data} hora={visita.hora} />
             </Rotulo>

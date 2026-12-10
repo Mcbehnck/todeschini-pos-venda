@@ -77,7 +77,7 @@ export function FormVisita({ obra, visita, inicial, aoFechar }: Props) {
         </Rotulo>
         <div className="form-linha">
           <Rotulo texto="Data"><CampoData rotulo="Data da visita" valor={data} aoMudar={setData} /></Rotulo>
-          <Rotulo texto="Hora"><CampoHora valor={hora} aoMudar={setHora} /></Rotulo>
+          <Rotulo texto="Hora"><CampoHora rotulo="Hora da visita" valor={hora} aoMudar={setHora} data={data} montador={montador} ignorarVisita={visita?.id} /></Rotulo>
         </div>
         <Rotulo texto="Montador">
           <CampoMontador valor={montador} aoMudar={setMontador} data={data} hora={hora} ignorarVisita={visita?.id} />
