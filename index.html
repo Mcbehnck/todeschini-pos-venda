@@ -4,8 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3efe6">
+  <script>
+    // Aplica o tema salvo antes de desenhar a página, para não piscar.
+    if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro';
+  </script>
   <title>Pós-venda | Montagens</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="topo">
@@ -110,11 +114,10 @@
     <!-- Ajustes -->
     <section id="tela-ajustes" class="tela" hidden>
       <div class="cartao">
-        <h3 class="rotulo">Cadastros</h3>
-        <div class="menu-cadastro">
-          <a class="opcao" href="#novo/obra"><strong>Nova obra</strong><span>Agendar uma montagem</span></a>
-          <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
-          <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
+        <h3 class="rotulo">Tema</h3>
+        <div class="tema-opcoes" id="tema-opcoes" role="group" aria-label="Tema">
+          <button type="button" data-tema="claro">Claro</button>
+          <button type="button" data-tema="escuro">Escuro</button>
         </div>
       </div>
       <div class="cartao">
@@ -206,7 +209,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="config.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
