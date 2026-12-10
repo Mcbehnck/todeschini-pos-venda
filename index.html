@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-title" content="Pós-venda">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <!-- Abertura: logo no centro, some sozinha (o CSS controla o tempo). -->
@@ -54,6 +54,7 @@
 
     <!-- Lista de obras -->
     <section id="tela-lista" class="tela">
+      <input type="search" id="busca" class="busca" placeholder="Buscar cliente, montador ou endereço" aria-label="Buscar obras" autocomplete="off">
       <div class="chips" id="filtro-status" role="group" aria-label="Filtrar por status"></div>
 
       <p class="contador" id="contador" hidden></p>
@@ -61,9 +62,14 @@
       <p class="vazio" id="lista-vazia" hidden>Nenhuma obra encontrada com esses filtros.</p>
     </section>
 
+    <!-- Computador: lado direito do painel quando nenhuma obra está aberta -->
+    <section id="painel-vazio" class="painel-vazio" hidden>
+      <p>Selecione uma obra na lista.</p>
+    </section>
+
     <!-- Tela da obra -->
     <section id="tela-obra" class="tela" hidden>
-      <div class="cartao">
+      <div class="cartao cartao-dados">
         <div class="obra-topo">
           <h2 id="obra-cliente"></h2>
           <span id="obra-status" class="status"></span>
@@ -80,7 +86,7 @@
         </div>
       </div>
 
-      <div class="cartao">
+      <div class="cartao cartao-fotos">
         <h3>Fotos <small id="obra-qtd-fotos"></small></h3>
         <div class="galeria-comodos" id="obra-galeria"></div>
         <p class="vazio" id="galeria-vazia" hidden>Nenhuma foto registrada.</p>
@@ -107,12 +113,12 @@
         </div>
       </div>
 
-      <div class="cartao">
+      <div class="cartao cartao-status">
         <h3>Status</h3>
         <div class="status-opcoes" id="status-opcoes" role="group" aria-label="Alterar status"></div>
       </div>
 
-      <div class="cartao">
+      <div class="cartao cartao-obs">
         <h3>Observações</h3>
         <ul id="obra-obs" class="obs-lista"></ul>
         <form id="form-obs" class="form-obs" novalidate>
@@ -148,6 +154,11 @@
 
     <!-- Formulários de cadastro -->
     <section id="tela-form" class="tela" hidden>
+     <div class="form-caixa" role="dialog" aria-modal="true" aria-labelledby="form-titulo">
+      <div class="form-cabeca">
+        <h2 id="form-titulo"></h2>
+        <button type="button" id="fechar-form" class="fechar-form" aria-label="Fechar">&times;</button>
+      </div>
       <p class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: o cadastro fica só nesta tela e some ao recarregar.</p>
 
       <form id="form-obra" class="cartao form" data-tipo="obra" hidden novalidate>
@@ -202,10 +213,12 @@
         <p class="erro-form" role="alert"></p>
         <button type="submit" class="btn">Salvar montador</button>
       </form>
+     </div>
     </section>
   </main>
 
   <nav class="barra" id="barra" aria-label="Navegação">
+    <span class="barra-logo" aria-hidden="true"><img src="icones/logo-clara.svg" alt=""></span>
     <a href="#" data-aba="lista">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7"/><rect x="3" y="13" width="7" height="7"/><path d="M13 6h8M13 9h5M13 15h8M13 18h5"/></svg><span>Obras</span>
     </a>
@@ -235,7 +248,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="config.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
