@@ -18,13 +18,7 @@
 
 ## 3. Estrutura técnica
 - **Frontend:** HTML, CSS e JS puro, sem frameworks, hospedado no GitHub Pages.
-- **Arquivos:**
-  - `index.html`
-  - `style.css`
-  - `app.js`
-  - `config.js` (URL do Web App e chave de acesso)
-  - `Code.gs` (Apps Script)
-  - `manifest.json` e `icones/` (logo em SVG, ícone do coração em SVG e PNG)
+- **v2 em construção (2026-12-10):** o código da v1.0 saiu do repositório (fica no histórico, commit `e707ac0`, e no backup do Mateus). O repositório tem só `README.md`, `CLAUDE.md`, `index.html` provisório e `marca/` (logo e ícone do coração em SVG e PNG). Primeiro vem a nova interface, depois o novo sistema de dados. As regras de back-end, dados e fotos abaixo descrevem a v1.0 e valem até serem revistas.
 - **Mobile-first**, pensado para uso no celular dos montadores.
 - **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
 - **Dados (2026-12-10):** arquivo `obras.json` no Google Drive, com as listas `clientes`, `montadores`, `obras`, `fotos`. Sem planilha. O Apps Script é só ponte, com operações genéricas (listar, inserir, atualizar, excluir, enviarFoto).
@@ -57,4 +51,5 @@
 | 2026-12-10 | Visual moderno: quinas retas viram cantos suaves |
 | 2026-12-10 | Campos novos da obra; cadastro de clientes e montadores em Ajustes |
 | 2026-12-10 | Painel de visitas na obra, calendário próprio, status automático e pendências |
+| 2026-12-10 | Repositório limpo para a v2; código da v1.0 removido |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
