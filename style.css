@@ -263,7 +263,7 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .confirmacao-caixa p { margin: 0 0 16px; color: var(--suave); }
 
 /* Escolha de tema */
-.tema-opcoes { display: grid; grid-template-columns: 1fr 1fr; }
+.tema-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); }
 .tema-opcoes button {
   min-height: 44px; font: inherit; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
   border: 1px solid var(--chumbo); background: transparent; color: var(--chumbo); cursor: pointer;

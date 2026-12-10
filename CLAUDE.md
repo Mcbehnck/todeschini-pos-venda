@@ -31,7 +31,7 @@
 - **Fotos:** Google Drive, em pastas `Cliente / Obra / Cômodo`; cada foto tem cômodo obrigatório. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7.
 - **Requisições:** POST para o Apps Script com `Content-Type: text/plain`, para evitar bloqueio de CORS.
 - **Projeto piloto:** manter tudo simples e evitar dependências externas.
-- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta; ícone do app é o coração da logo Todeschini; abertura mostra a logo completa e some em menos de 1,1 s. Cadastro de obras só no computador (tela a partir de 900px), pelo botão "Nova obra" no topo à direita; no celular não aparece.
+- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta; tema Sistema (padrão, segue o aparelho), Claro ou Escuro; ícone do app é o coração da logo Todeschini; abertura mostra a logo completa e some em menos de 1,1 s. Cadastro de obras só no computador (tela a partir de 900px), pelo botão "Nova obra" no topo à direita; no celular não aparece.
 - **Computador (2026-12-10):** a partir de 900px vira painel: menu lateral no lugar das abas, lista de obras à esquerda e obra aberta à direita, busca e contagem nos filtros; "Nova obra" abre em janela. O celular não muda.
 
 ## 4. Repositório
