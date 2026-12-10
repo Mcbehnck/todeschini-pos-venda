@@ -3,6 +3,7 @@
 // Sem API_URL configurada, o app roda em modo demonstração com os dados abaixo.
 
 const STATUS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
+const COMODOS = ['Cozinha', 'Sala', 'Quarto', 'Banheiro', 'Lavanderia', 'Área gourmet', 'Escritório'];
 
 // ---------- Dados de exemplo ----------
 
@@ -41,13 +42,13 @@ const DADOS_EXEMPLO = {
     { id: 'O7', cliente_id: 'C4', montador_id: 'M1', data: '2026-12-09', status: 'Em montagem', observacao: 'Dormitório infantil.' }
   ],
   fotos: [
-    { id: 'F1', obra_id: 'O2', url_drive: fotoExemplo('#8a6d4b', 'Closet - início'), data_hora: '2026-12-08T09:15:00', legenda: 'Closet - início' },
-    { id: 'F2', obra_id: 'O2', url_drive: fotoExemplo('#6d5a44', 'Cabeceira'), data_hora: '2026-12-08T15:40:00', legenda: 'Cabeceira instalada' },
-    { id: 'F3', obra_id: 'O3', url_drive: fotoExemplo('#7a3b33', 'Avaria'), data_hora: '2026-12-05T10:02:00', legenda: 'Avaria na porta do aéreo' },
-    { id: 'F4', obra_id: 'O3', url_drive: fotoExemplo('#56606b', 'Cozinha'), data_hora: '2026-12-05T16:30:00', legenda: 'Cozinha quase pronta' },
-    { id: 'F5', obra_id: 'O4', url_drive: fotoExemplo('#3f6b55', 'Home office'), data_hora: '2026-12-02T17:00:00', legenda: 'Home office concluído' },
-    { id: 'F6', obra_id: 'O4', url_drive: fotoExemplo('#4d5c4a', 'Detalhe'), data_hora: '2026-12-02T17:05:00', legenda: 'Detalhe das prateleiras' },
-    { id: 'F7', obra_id: 'O6', url_drive: fotoExemplo('#5b4e6b', 'Painel TV'), data_hora: '2026-11-28T14:20:00', legenda: 'Painel de TV' }
+    { id: 'F1', obra_id: 'O2', comodo: 'Quarto', url_drive: fotoExemplo('#8a6d4b', 'Closet - início'), data_hora: '2026-12-08T09:15:00', legenda: 'Closet - início' },
+    { id: 'F2', obra_id: 'O2', comodo: 'Quarto', url_drive: fotoExemplo('#6d5a44', 'Cabeceira'), data_hora: '2026-12-08T15:40:00', legenda: 'Cabeceira instalada' },
+    { id: 'F3', obra_id: 'O3', comodo: 'Cozinha', url_drive: fotoExemplo('#7a3b33', 'Avaria'), data_hora: '2026-12-05T10:02:00', legenda: 'Avaria na porta do aéreo' },
+    { id: 'F4', obra_id: 'O3', comodo: 'Cozinha', url_drive: fotoExemplo('#56606b', 'Cozinha'), data_hora: '2026-12-05T16:30:00', legenda: 'Cozinha quase pronta' },
+    { id: 'F5', obra_id: 'O4', comodo: 'Escritório', url_drive: fotoExemplo('#3f6b55', 'Home office'), data_hora: '2026-12-02T17:00:00', legenda: 'Home office concluído' },
+    { id: 'F6', obra_id: 'O4', comodo: 'Escritório', url_drive: fotoExemplo('#4d5c4a', 'Detalhe'), data_hora: '2026-12-02T17:05:00', legenda: 'Detalhe das prateleiras' },
+    { id: 'F7', obra_id: 'O6', comodo: 'Sala', url_drive: fotoExemplo('#5b4e6b', 'Painel TV'), data_hora: '2026-11-28T14:20:00', legenda: 'Painel de TV' }
   ]
 };
 
@@ -170,7 +171,7 @@ function sair() {
   pedirSenha();
 }
 
-// Garante listas e ids como texto (a planilha pode devolver números).
+// Garante listas e campos como texto.
 function normalizar(d) {
   const lista = (x) => (Array.isArray(x) ? x : []);
   const texto = (obj, campos) => {
@@ -181,7 +182,7 @@ function normalizar(d) {
     clientes: lista(d && d.clientes).map((c) => texto(c, ['id', 'nome', 'endereco', 'telefone'])),
     montadores: lista(d && d.montadores).map((m) => texto(m, ['id', 'nome'])),
     obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao'])),
-    fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'url_drive', 'data_hora', 'legenda']))
+    fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'comodo', 'url_drive', 'data_hora', 'legenda']))
   };
 }
 
@@ -256,39 +257,27 @@ async function enviar(acao, payload) {
 }
 
 // No modo demonstração, grava só na memória, imitando o Apps Script.
+// Devolve cópias: quem chama atualiza a lista local, como faz com a resposta do servidor.
 function gravarDemo(acao, d) {
-  const tabelas = {
-    criarCliente: ['clientes', 'C'], criarMontador: ['montadores', 'M'],
-    criarObra: ['obras', 'O'], enviarFoto: ['fotos', 'F']
-  };
-  if (acao === 'excluirObra') {
-    return new Promise((ok) => setTimeout(() => ok({ id: d.obra_id }), 300));
+  const espera = (v) => new Promise((ok) => setTimeout(() => ok(v), 300));
+  const novoId = (lista, prefixo) => prefixo + (dados[lista].reduce((m, i) => Math.max(m, Number((String(i.id).match(/(\d+)$/) || [0, 0])[1])), 0) + 1);
+  if (acao === 'excluir') return espera({ id: d.id });
+  if (acao === 'atualizar') {
+    const atual = porId(dados[d.colecao], d.id);
+    if (!atual) throw new Error('Não encontrado: ' + d.id);
+    const copia = Object.assign({}, atual, d.campos || {});
+    Object.keys(d.acrescentar || {}).forEach((c) => { copia[c] = (copia[c] ? copia[c] + '\n' : '') + d.acrescentar[c]; });
+    return espera(copia);
   }
-  if (acao === 'atualizarStatus' || acao === 'adicionarObservacao') {
-    const obra = porId(dados.obras, d.obra_id);
-    if (!obra) throw new Error('Obra não encontrada: ' + d.obra_id);
-    const copia = Object.assign({}, obra);
-    if (acao === 'atualizarStatus') copia.status = d.status;
-    else {
-      const carimbo = formatarData(agoraISO()) + ' ' + agoraISO().slice(11, 16);
-      copia.observacao = (copia.observacao ? copia.observacao + '\n' : '') + '[' + carimbo + '] ' + d.texto;
-    }
-    return new Promise((ok) => setTimeout(() => ok(copia), 300));
-  }
-  const [lista, prefixo] = tabelas[acao];
-  const maior = dados[lista].reduce((m, i) => Math.max(m, Number((String(i.id).match(/(\d+)$/) || [0, 0])[1])), 0);
-  const id = prefixo + (maior + 1);
   if (acao === 'enviarFoto') {
     // Na demo a própria imagem comprimida faz o papel do link do Drive.
-    return new Promise((ok) => setTimeout(() => ok({
-      id: id, obra_id: d.obra_id, legenda: d.legenda,
-      url_drive: 'data:image/jpeg;base64,' + d.base64,
-      data_hora: agoraISO()
-    }), 300));
+    return espera({
+      id: novoId('fotos', 'F'), obra_id: d.obra_id, comodo: d.comodo, legenda: d.legenda,
+      url_drive: 'data:image/jpeg;base64,' + d.base64, data_hora: agoraISO()
+    });
   }
-  const item = Object.assign({ id: id }, d);
-  if (acao === 'criarObra' && !item.status) item.status = 'Agendada';
-  return item;
+  const prefixos = { clientes: 'C', montadores: 'M', obras: 'O' };
+  return espera(Object.assign({ id: novoId(d.colecao, prefixos[d.colecao]) }, d.item));
 }
 
 let avisoTimer;
@@ -303,7 +292,6 @@ function avisar(msg) {
 // ---------- Cadastros ----------
 
 const ROTULOS = { obra: 'Nova obra', cliente: 'Novo cliente', montador: 'Novo montador' };
-const ACOES = { obra: 'criarObra', cliente: 'criarCliente', montador: 'criarMontador' };
 const SUCESSO = { obra: 'Obra cadastrada', cliente: 'Cliente cadastrado', montador: 'Montador cadastrado' };
 const LISTAS = { obra: 'obras', cliente: 'clientes', montador: 'montadores' };
 
@@ -371,7 +359,9 @@ async function salvarForm(ev) {
   botao.disabled = true;
   botao.textContent = 'Salvando...';
   try {
-    const item = normalizar({ [LISTAS[tipo]]: [await enviar(ACOES[tipo], payload)] })[LISTAS[tipo]][0];
+    if (tipo === 'obra' && !payload.status) payload.status = 'Agendada';
+    const novo = await enviar('inserir', { colecao: LISTAS[tipo], item: payload });
+    const item = normalizar({ [LISTAS[tipo]]: [novo] })[LISTAS[tipo]][0];
     dados[LISTAS[tipo]].push(item);
     f.reset();
     f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
@@ -545,7 +535,7 @@ async function excluirObra(obraId, lixo) {
   if (lixo.disabled) return;
   lixo.disabled = true;
   try {
-    await enviar('excluirObra', { obra_id: obraId });
+    await enviar('excluir', { colecao: 'obras', id: obraId });
     dados.obras = dados.obras.filter((o) => o.id !== obraId);
     dados.fotos = dados.fotos.filter((f) => f.obra_id !== obraId);
     itemAberto = null;
@@ -612,12 +602,23 @@ function renderGaleria() {
   const fotos = dados.fotos
     .filter((f) => f.obra_id === obraAtual)
     .sort((a, b) => String(a.data_hora).localeCompare(String(b.data_hora)));
-  fotos.forEach((f) => {
-    galeria.appendChild(el('button', {
-      type: 'button',
-      'aria-label': f.legenda || 'Foto',
-      onclick: () => abrirFoto(f)
-    }, [el('img', { src: urlImagem(f.url_drive, 400), alt: f.legenda || '', loading: 'lazy' })]));
+  // Um bloco por cômodo, na ordem da lista; cômodos digitados em "Outro" vêm depois.
+  const grupos = {};
+  fotos.forEach((f) => { (grupos[f.comodo || 'Sem cômodo'] = grupos[f.comodo || 'Sem cômodo'] || []).push(f); });
+  const ordem = (c) => (COMODOS.indexOf(c) >= 0 ? COMODOS.indexOf(c) : c === 'Sem cômodo' ? 999 : 500);
+  Object.keys(grupos).sort((a, b) => ordem(a) - ordem(b) || a.localeCompare(b)).forEach((comodo) => {
+    const grade = el('div', { class: 'galeria' });
+    grupos[comodo].forEach((f) => {
+      grade.appendChild(el('button', {
+        type: 'button',
+        'aria-label': [comodo, f.legenda].filter(Boolean).join(': ') || 'Foto',
+        onclick: () => abrirFoto(f)
+      }, [el('img', { src: urlImagem(f.url_drive, 400), alt: f.legenda || '', loading: 'lazy' })]));
+    });
+    galeria.appendChild(el('section', { class: 'comodo' }, [
+      el('h4', { class: 'comodo-titulo', texto: comodo + ' (' + grupos[comodo].length + ')' }),
+      grade
+    ]));
   });
   $('obra-qtd-fotos').textContent = fotos.length ? '(' + fotos.length + ')' : '';
   $('galeria-vazia').hidden = fotos.length > 0;
@@ -658,7 +659,7 @@ async function mudarStatus(obraId, status) {
   salvandoStatus = true;
   renderStatus(Object.assign({}, o, { status: status })); // mostra a escolha enquanto salva
   try {
-    const nova = substituirObra(await enviar('atualizarStatus', { obra_id: obraId, status: status }));
+    const nova = substituirObra(await enviar('atualizar', { colecao: 'obras', id: obraId, campos: { status: status } }));
     avisar('Status: ' + nova.status);
   } catch (err) {
     avisar('Não foi possível mudar o status. ' + err.message);
@@ -698,7 +699,9 @@ async function salvarObservacao(ev) {
   botao.disabled = true;
   botao.textContent = 'Salvando...';
   try {
-    const nova = substituirObra(await enviar('adicionarObservacao', { obra_id: obraId, texto: textoObs }));
+    const carimbo = formatarData(agoraISO()) + ' ' + agoraISO().slice(11, 16);
+    const linha = '[' + carimbo + '] ' + textoObs.replace(/\s*\n\s*/g, ' ');
+    const nova = substituirObra(await enviar('atualizar', { colecao: 'obras', id: obraId, acrescentar: { observacao: linha } }));
     campo.value = '';
     if (obraAtual === obraId) renderObservacoes(nova);
     avisar('Observação adicionada');
@@ -715,7 +718,8 @@ async function salvarObservacao(ev) {
 const FOTO_LADO_MAX = 1600;
 const FOTO_QUALIDADE = 0.7;
 let obraAtual = null;
-let fila = []; // { chave, obra_id, dataUrl, legenda, estado: preparando|pronta|enviando|ok|erro, info }
+let fila = []; // { chave, obra_id, dataUrl, comodo, legenda, estado: preparando|pronta|enviando|ok|erro, info }
+let ultimoComodo = ''; // fotos novas já vêm com o último cômodo escolhido
 let enviandoFotos = false;
 let seqFila = 0;
 
@@ -756,7 +760,7 @@ async function comprimir(arquivo) {
 async function adicionarArquivos(lista) {
   const novos = Array.from(lista).map((arquivo) => ({
     chave: ++seqFila, obra_id: obraAtual, arquivo: arquivo,
-    dataUrl: '', legenda: '', estado: 'preparando', info: 'Preparando...'
+    dataUrl: '', comodo: ultimoComodo, legenda: '', estado: 'preparando', info: 'Preparando...'
   }));
   fila.push(...novos);
   $('fila-erro').textContent = '';
@@ -776,6 +780,37 @@ async function adicionarArquivos(lista) {
   }
 }
 
+// Lista fixa de cômodos; "Outro" abre um campo para digitar o nome.
+function criarCampoComodo(item) {
+  const box = el('div', { class: 'fila-comodo' });
+  const select = el('select', { 'aria-label': 'Cômodo' });
+  select.appendChild(el('option', { value: '', texto: 'Cômodo...' }));
+  COMODOS.concat('Outro').forEach((c) => select.appendChild(el('option', { value: c, texto: c })));
+  const outro = el('input', { type: 'text', placeholder: 'Nome do cômodo', 'aria-label': 'Nome do cômodo' });
+  const ehOutro = item.comodo && COMODOS.indexOf(item.comodo) < 0;
+  select.value = ehOutro || item.outroAberto ? 'Outro' : item.comodo;
+  outro.value = ehOutro ? item.comodo : '';
+  outro.hidden = select.value !== 'Outro';
+  select.disabled = outro.disabled = enviandoFotos;
+  const escolher = (valor) => {
+    item.comodo = valor.trim();
+    if (item.comodo) ultimoComodo = item.comodo;
+    $('fila-erro').textContent = '';
+    // Fotos ainda sem cômodo recebem o mesmo, para não repetir a escolha uma a uma.
+    fila.forEach((i) => { if (i.obra_id === obraAtual && !i.comodo && i.estado !== 'ok') i.comodo = item.comodo; });
+  };
+  select.addEventListener('change', () => {
+    item.outroAberto = select.value === 'Outro';
+    if (item.outroAberto) { item.comodo = ''; renderFila(); return; }
+    escolher(select.value);
+    renderFila();
+  });
+  outro.addEventListener('change', () => { escolher(outro.value); renderFila(); });
+  box.appendChild(select);
+  box.appendChild(outro);
+  return box;
+}
+
 function renderFila() {
   const visiveis = fila.filter((i) => i.obra_id === obraAtual);
   $('fila-fotos').hidden = visiveis.length === 0;
@@ -788,6 +823,7 @@ function renderFila() {
     });
     legenda.value = item.legenda;
     legenda.disabled = enviandoFotos;
+    const campoComodo = criarCampoComodo(item);
     const remover = el('button', {
       type: 'button', class: 'fila-remover', 'aria-label': 'Remover foto', texto: '×',
       onclick: () => { fila = fila.filter((i) => i !== item); renderFila(); }
@@ -795,7 +831,7 @@ function renderFila() {
     remover.disabled = enviandoFotos;
     ul.appendChild(el('li', { class: 'fila-item', 'data-estado': item.estado }, [
       el('img', item.dataUrl ? { src: item.dataUrl, alt: '' } : { alt: '' }),
-      el('div', { class: 'fila-meio' }, [legenda, el('span', { class: 'fila-info', texto: item.info })]),
+      el('div', { class: 'fila-meio' }, [campoComodo, legenda, el('span', { class: 'fila-info', texto: item.info })]),
       remover
     ]));
   });
@@ -810,6 +846,10 @@ function renderFila() {
 async function enviarFila() {
   const pendentes = fila.filter((i) => i.obra_id === obraAtual && i.dataUrl && i.estado !== 'ok');
   if (!pendentes.length) return;
+  if (pendentes.some((i) => !i.comodo)) {
+    $('fila-erro').textContent = 'Escolha o cômodo de cada foto.';
+    return;
+  }
   enviandoFotos = true;
   $('fila-erro').textContent = '';
   let enviadas = 0;
@@ -824,6 +864,7 @@ async function enviarFila() {
       const foto = await enviar('enviarFoto', {
         obra_id: item.obra_id,
         base64: item.dataUrl.split(',')[1],
+        comodo: item.comodo,
         legenda: item.legenda.trim()
       });
       dados.fotos.push(normalizar({ fotos: [foto] }).fotos[0]);
@@ -867,7 +908,7 @@ function abrirFoto(f) {
   $('visualizador-img').src = urlImagem(f.url_drive, 1600);
   $('visualizador-img').alt = f.legenda || '';
   const quando = f.data_hora ? formatarData(f.data_hora) + ' ' + String(f.data_hora).slice(11, 16) : '';
-  $('visualizador-legenda').textContent = [f.legenda, quando].filter(Boolean).join(' · ');
+  $('visualizador-legenda').textContent = [f.comodo, f.legenda, quando].filter(Boolean).join(' · ');
   $('visualizador').hidden = false;
 }
 

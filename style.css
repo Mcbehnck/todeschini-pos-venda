@@ -161,6 +161,8 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .cartao > .btn { width: 100%; }
 
 /* Fotos */
+.comodo + .comodo { margin-top: 14px; }
+.comodo-titulo { margin: 0 0 6px; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
 .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .galeria button { padding: 0; border: 0; background: var(--bege); cursor: pointer; aspect-ratio: 1; overflow: hidden; }
 .galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -174,6 +176,11 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .fila-item .fila-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .fila-item input {
   font: inherit; font-size: .95rem; width: 100%; padding: 8px; min-height: 40px;
+  border: 1px solid var(--borda); background: var(--campo); color: var(--chumbo);
+}
+.fila-comodo { display: flex; flex-direction: column; gap: 4px; }
+.fila-item select {
+  font: inherit; font-size: .95rem; width: 100%; padding: 8px; min-height: 40px; border-radius: 0;
   border: 1px solid var(--borda); background: var(--campo); color: var(--chumbo);
 }
 .fila-item .fila-info { font-size: .75rem; color: var(--suave); }
