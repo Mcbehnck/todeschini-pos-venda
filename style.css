@@ -127,6 +127,7 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .item-cliente { font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-info { font-size: .9rem; color: var(--chumbo); }
 .item-data { font-size: .75rem; color: var(--suave); margin-top: 2px; }
+.item-visita { font-size: .75rem; font-weight: 700; color: var(--chumbo); margin-top: 2px; }
 
 /* Estado da obra */
 .status {
@@ -199,6 +200,16 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .status-opcao[aria-pressed="true"] { background: var(--cor-status); color: #fff; }
 .status-opcao:disabled { opacity: .6; cursor: default; }
 .status-opcao[aria-pressed="true"]:disabled { opacity: 1; }
+
+/* Visita agendada na obra */
+.visita-data { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: .85rem; color: var(--suave); }
+.visita-data input { font: inherit; color: var(--chumbo); min-height: 44px; padding: 0 10px; border: 1px solid var(--borda); background: var(--campo); border-radius: 0; }
+.visita-opcoes { display: grid; gap: 6px; }
+.visita-opcao {
+  font: inherit; font-size: .85rem; font-weight: 700; text-align: left;
+  min-height: 44px; padding: 0 14px; cursor: pointer; border: 1px solid var(--borda); background: transparent; color: var(--chumbo);
+}
+.visita-opcao[aria-pressed="true"] { background: var(--chumbo); border-color: var(--chumbo); color: var(--cartao); }
 .obs-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .obs-lista li { white-space: pre-wrap; }
 .obs-lista li + li { border-top: 1px solid var(--borda); padding-top: 8px; }
@@ -414,7 +425,7 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
   #tela-senha > *, #tela-ajustes > * { max-width: 560px; }
   /* Ajustes: tema, dados e acesso à esquerda; cadastros à direita */
   #tela-ajustes:not([hidden]) {
-    display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 640px); grid-template-rows: auto auto auto 1fr;
+    display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 640px); grid-template-rows: auto auto auto auto 1fr;
     column-gap: 16px; align-items: start; align-content: start;
   }
   #tela-ajustes > * { grid-column: 1; }
@@ -479,12 +490,13 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
 }
 @media (min-width: 1340px) {
   #tela-obra {
-    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr;
     column-gap: 16px; align-items: start; align-content: start;
   }
   #tela-obra .cartao-dados { grid-column: 1; grid-row: 1; }
-  #tela-obra .cartao-status { grid-column: 1; grid-row: 2; }
-  #tela-obra .cartao-obs { grid-column: 1; grid-row: 3; }
-  #tela-obra .cartao-fotos { grid-column: 2; grid-row: 1 / 5; }
-  #tela-obra .btn-largo { grid-column: 1; grid-row: 4; width: auto; justify-self: start; margin-top: 0; padding: 10px 20px; }
+  #tela-obra .cartao-visita { grid-column: 1; grid-row: 2; }
+  #tela-obra .cartao-status { grid-column: 1; grid-row: 3; }
+  #tela-obra .cartao-obs { grid-column: 1; grid-row: 4; }
+  #tela-obra .cartao-fotos { grid-column: 2; grid-row: 1 / 6; }
+  #tela-obra .btn-largo { grid-column: 1; grid-row: 5; width: auto; justify-self: start; margin-top: 0; padding: 10px 20px; }
 }

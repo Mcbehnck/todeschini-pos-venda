@@ -83,7 +83,7 @@
           <dt>Endereço</dt><dd id="obra-endereco"></dd>
           <dt>Telefone</dt><dd id="obra-telefone"></dd>
           <dt>Montador</dt><dd id="obra-montador"></dd>
-          <dt>Montagem</dt><dd id="obra-data"></dd>
+          <dt>Visita</dt><dd id="obra-data"></dd>
           <dt>Cômodos</dt><dd id="obra-comodos"></dd>
           <dt>Contrato</dt><dd id="obra-contrato"></dd>
         </dl>
@@ -118,6 +118,15 @@
             <button type="button" id="btn-cancelar-fotos" class="btn btn-sec">Cancelar</button>
           </div>
         </div>
+      </div>
+
+      <div class="cartao cartao-visita">
+        <h3>Visita agendada</h3>
+        <label class="visita-data">
+          <span>Data</span>
+          <input type="date" id="visita-data">
+        </label>
+        <div class="visita-opcoes" id="visita-opcoes" role="group" aria-label="Tipo de visita"></div>
       </div>
 
       <div class="cartao cartao-status">
@@ -223,9 +232,13 @@
         </fieldset>
 
         <fieldset class="secao">
-          <legend>Montagem</legend>
+          <legend>Agendamento</legend>
+          <label class="campo-largo">
+            <span>Tipo de visita *</span>
+            <select name="visita" required><option value="">Escolha o tipo</option></select>
+          </label>
           <label>
-            <span>Data da montagem *</span>
+            <span>Data da visita *</span>
             <input type="date" name="data" required>
           </label>
           <label>
