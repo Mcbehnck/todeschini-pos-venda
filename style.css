@@ -243,6 +243,42 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .link-mini { align-self: flex-start; font-size: .8rem; color: var(--vermelho); padding: 4px 0; text-transform: none; letter-spacing: 0; }
 .erro-form { margin: 0; color: var(--vermelho); font-size: .9rem; }
 .erro-form:empty { display: none; }
+/* Formulários em seções (nova obra, cliente, montador) */
+.form-grande { gap: 0; }
+.secao { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 16px 0; border: 0; border-top: 1px solid var(--borda); min-width: 0; }
+.secao:first-child { border-top: 0; padding-top: 4px; }
+.secao legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho); }
+.campo { display: flex; flex-direction: column; gap: 4px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+button.link-mini { background: none; border: 0; font: inherit; font-size: .8rem; cursor: pointer; text-align: left; }
+.resumo-cliente { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding: 10px 12px; background: var(--bege); border-left: 3px solid var(--chumbo); font-size: .9rem; }
+.resumo-cliente[hidden] { display: none; }
+.resumo-cliente span { display: flex; flex-direction: column; min-width: 0; }
+.resumo-cliente span:last-child { grid-column: 1 / -1; }
+.resumo-cliente small { font-size: .65rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.resumo-cliente b { font-weight: 600; overflow-wrap: anywhere; }
+.contador-campo { display: flex; }
+.contador-campo button {
+  flex: none; width: 44px; min-height: 44px; border: 1px solid var(--borda); background: var(--bege); color: var(--chumbo);
+  font: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer;
+}
+.form .contador-campo input { text-align: center; border-left: 0; border-right: 0; -moz-appearance: textfield; }
+.contador-campo input::-webkit-outer-spin-button, .contador-campo input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.form-rodape { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--borda); }
+.form-rodape .erro-form { flex-basis: 100%; }
+
+/* Cadastros em Ajustes (só no computador) */
+.cartao-cadastros { display: none; }
+.cadastro-bloco + .cadastro-bloco { margin-top: 20px; }
+.cadastro-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--chumbo); }
+.cadastro-cabeca strong { font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; }
+.cadastro-cabeca small { color: var(--suave); font-weight: 600; margin-left: 4px; }
+.btn-mini { flex: none; min-height: 34px; padding: 6px 12px; font-size: .7rem; }
+.cadastro-lista { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.cadastro-lista a { display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; border-bottom: 1px solid var(--borda); text-decoration: none; color: inherit; }
+.cad-nome { font-weight: 700; }
+.cad-info { font-size: .85rem; color: var(--suave); }
+.cad-vazio { padding: 12px 0; color: var(--suave); font-size: .9rem; }
+
 .aviso-demo { margin: 0 0 12px; padding: 10px 12px; font-size: .85rem; background: var(--bege); border-left: 3px solid var(--vermelho); }
 .aviso {
   position: fixed; left: 50%; bottom: calc(var(--barra-altura) + 12px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -409,6 +445,17 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
   .form-cabeca h2 { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
   .fechar-form { width: 40px; height: 40px; border: 0; background: none; color: var(--chumbo); font-size: 1.8rem; line-height: 1; cursor: pointer; }
   .form-caixa .cartao { border: 0; margin: 0; padding: 14px 18px 18px; background: transparent; }
+  .form-caixa .form-grande { padding: 10px 18px 18px; }
+  .form-caixa-larga { max-width: 760px; }
+  .form-caixa-larga .secao { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .secao legend { grid-column: 1 / -1; }
+  .campo-largo { grid-column: 1 / -1; }
+  .resumo-cliente { grid-template-columns: 1fr 1fr 2fr; }
+  .resumo-cliente span:last-child { grid-column: auto; }
+  .form-rodape { justify-content: flex-end; position: sticky; bottom: 0; background: var(--cartao); padding-bottom: 2px; }
+  .form-rodape .btn { flex: none; min-width: 150px; min-height: 44px; }
+  .cartao-cadastros { display: block; }
+  .cadastro-lista a:hover { background: var(--bege); }
   .form-caixa .aviso-demo { margin: 12px 18px 0; }
 
   .aviso { bottom: 24px; left: calc(50% + var(--lateral) / 2); }

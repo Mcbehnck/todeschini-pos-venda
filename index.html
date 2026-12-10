@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-title" content="Pós-venda">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <!-- Abertura: logo no centro, some sozinha (o CSS controla o tempo). -->
@@ -83,7 +83,9 @@
           <dt>Endereço</dt><dd id="obra-endereco"></dd>
           <dt>Telefone</dt><dd id="obra-telefone"></dd>
           <dt>Montador</dt><dd id="obra-montador"></dd>
-          <dt>Data</dt><dd id="obra-data"></dd>
+          <dt>Montagem</dt><dd id="obra-data"></dd>
+          <dt>Cômodos</dt><dd id="obra-comodos"></dd>
+          <dt>Contrato</dt><dd id="obra-contrato"></dd>
         </dl>
         <div class="acoes">
           <a id="obra-ligar" class="btn" href="#">Ligar</a>
@@ -146,6 +148,23 @@
           <button type="button" data-tema="escuro">Escuro</button>
         </div>
       </div>
+      <div class="cartao cartao-cadastros">
+        <h3 class="rotulo">Cadastros</h3>
+        <div class="cadastro-bloco">
+          <div class="cadastro-cabeca">
+            <strong>Clientes <small id="qtd-clientes"></small></strong>
+            <a href="#novo/cliente/ajustes" class="btn btn-mini">+ Novo cliente</a>
+          </div>
+          <ul class="cadastro-lista" id="lista-clientes"></ul>
+        </div>
+        <div class="cadastro-bloco">
+          <div class="cadastro-cabeca">
+            <strong>Montadores <small id="qtd-montadores"></small></strong>
+            <a href="#novo/montador/ajustes" class="btn btn-mini">+ Novo montador</a>
+          </div>
+          <ul class="cadastro-lista" id="lista-montadores"></ul>
+        </div>
+      </div>
       <div class="cartao">
         <h3 class="rotulo">Dados</h3>
         <p class="senha-texto" id="ajustes-origem"></p>
@@ -160,64 +179,156 @@
 
     <!-- Formulários de cadastro -->
     <section id="tela-form" class="tela" hidden>
-     <div class="form-caixa" role="dialog" aria-modal="true" aria-labelledby="form-titulo">
+     <div class="form-caixa" id="form-caixa" role="dialog" aria-modal="true" aria-labelledby="form-titulo">
       <div class="form-cabeca">
         <h2 id="form-titulo"></h2>
         <button type="button" id="fechar-form" class="fechar-form" aria-label="Fechar">&times;</button>
       </div>
       <p class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: o cadastro fica só nesta tela e some ao recarregar.</p>
 
-      <form id="form-obra" class="cartao form" data-tipo="obra" hidden novalidate>
-        <label>
-          <span>Cliente *</span>
-          <select name="cliente_id" required><option value="">Selecione</option></select>
-          <a class="link-mini" href="#novo/cliente/obra">+ Cadastrar cliente</a>
-        </label>
-        <label>
-          <span>Montador</span>
-          <select name="montador_id"><option value="">Sem montador</option></select>
-          <a class="link-mini" href="#novo/montador/obra">+ Cadastrar montador</a>
-        </label>
-        <label>
-          <span>Data *</span>
-          <input type="date" name="data" required>
-        </label>
-        <label>
-          <span>Status</span>
-          <select name="status"></select>
-        </label>
-        <label>
-          <span>Observação</span>
-          <textarea name="observacao" rows="3" placeholder="Ambientes, horário combinado, cuidados..."></textarea>
-        </label>
-        <p class="erro-form" role="alert"></p>
-        <button type="submit" class="btn">Salvar obra</button>
+      <form id="form-obra" class="form form-grande" data-tipo="obra" hidden novalidate>
+        <fieldset class="secao">
+          <legend>Cliente</legend>
+          <label class="campo-largo">
+            <span>Cliente *</span>
+            <select name="cliente_id" required><option value="">Selecione o cliente</option></select>
+          </label>
+          <div class="resumo-cliente campo-largo" id="resumo-cliente" hidden></div>
+          <a class="link-mini campo-largo" href="#novo/cliente/obra">+ Cadastrar cliente novo</a>
+        </fieldset>
+
+        <fieldset class="secao">
+          <legend>Local da obra</legend>
+          <label class="campo-largo">
+            <span>Endereço da obra *</span>
+            <input type="text" name="endereco" required autocomplete="off" placeholder="Rua, número, bairro e cidade">
+          </label>
+          <button type="button" class="link-mini campo-largo" id="usar-end-cliente" hidden>Usar o endereço do cliente</button>
+        </fieldset>
+
+        <fieldset class="secao">
+          <legend>Contrato</legend>
+          <label>
+            <span>Fechamento do contrato</span>
+            <input type="date" name="data_contrato">
+          </label>
+          <div class="campo">
+            <span id="rotulo-comodos">Quantidade de cômodos</span>
+            <div class="contador-campo">
+              <button type="button" data-passo="-1" aria-label="Menos um cômodo">&minus;</button>
+              <input type="number" name="comodos" min="0" max="50" inputmode="numeric" aria-labelledby="rotulo-comodos" placeholder="0">
+              <button type="button" data-passo="1" aria-label="Mais um cômodo">+</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="secao">
+          <legend>Montagem</legend>
+          <label>
+            <span>Data da montagem *</span>
+            <input type="date" name="data" required>
+          </label>
+          <label>
+            <span>Status</span>
+            <select name="status"></select>
+          </label>
+          <label class="campo-largo">
+            <span>Montador</span>
+            <select name="montador_id"><option value="">Sem montador por enquanto</option></select>
+            <a class="link-mini" href="#novo/montador/obra">+ Cadastrar montador novo</a>
+          </label>
+          <label class="campo-largo">
+            <span>Observação</span>
+            <textarea name="observacao" rows="3" placeholder="Ambientes, horário combinado, cuidados..."></textarea>
+          </label>
+        </fieldset>
+
+        <div class="form-rodape">
+          <p class="erro-form" role="alert"></p>
+          <button type="button" class="btn btn-sec" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn">Salvar obra</button>
+        </div>
       </form>
 
-      <form id="form-cliente" class="cartao form" data-tipo="cliente" hidden novalidate>
-        <label>
-          <span>Nome *</span>
-          <input type="text" name="nome" required autocomplete="off">
-        </label>
-        <label>
-          <span>Endereço</span>
-          <input type="text" name="endereco" autocomplete="off">
-        </label>
-        <label>
-          <span>Telefone</span>
-          <input type="tel" name="telefone" inputmode="tel" placeholder="(51) 99999-0000">
-        </label>
-        <p class="erro-form" role="alert"></p>
-        <button type="submit" class="btn">Salvar cliente</button>
+      <form id="form-cliente" class="form form-grande" data-tipo="cliente" hidden novalidate>
+        <fieldset class="secao">
+          <legend>Dados pessoais</legend>
+          <label class="campo-largo">
+            <span>Nome completo *</span>
+            <input type="text" name="nome" required autocomplete="off">
+          </label>
+          <label>
+            <span>CPF</span>
+            <input type="text" name="cpf" inputmode="numeric" data-mascara="cpf" placeholder="000.000.000-00" autocomplete="off">
+          </label>
+          <label>
+            <span>Telefone</span>
+            <input type="tel" name="telefone" inputmode="tel" data-mascara="telefone" placeholder="(51) 99999-0000">
+          </label>
+          <label class="campo-largo">
+            <span>E-mail</span>
+            <input type="email" name="email" autocomplete="off" placeholder="nome@email.com">
+          </label>
+        </fieldset>
+        <fieldset class="secao">
+          <legend>Endereço</legend>
+          <label>
+            <span>CEP</span>
+            <input type="text" name="cep" inputmode="numeric" data-mascara="cep" placeholder="00000-000" autocomplete="off">
+          </label>
+          <label>
+            <span>Cidade</span>
+            <input type="text" name="cidade" autocomplete="off" placeholder="Cidade - UF">
+          </label>
+          <label class="campo-largo">
+            <span>Rua e número</span>
+            <input type="text" name="endereco" autocomplete="off">
+          </label>
+          <label>
+            <span>Complemento</span>
+            <input type="text" name="complemento" autocomplete="off" placeholder="Apto, bloco, casa">
+          </label>
+          <label>
+            <span>Bairro</span>
+            <input type="text" name="bairro" autocomplete="off">
+          </label>
+        </fieldset>
+        <div class="form-rodape">
+          <p class="erro-form" role="alert"></p>
+          <button type="button" class="btn btn-sec" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn">Salvar cliente</button>
+        </div>
       </form>
 
-      <form id="form-montador" class="cartao form" data-tipo="montador" hidden novalidate>
-        <label>
-          <span>Nome *</span>
-          <input type="text" name="nome" required autocomplete="off">
-        </label>
-        <p class="erro-form" role="alert"></p>
-        <button type="submit" class="btn">Salvar montador</button>
+      <form id="form-montador" class="form form-grande" data-tipo="montador" hidden novalidate>
+        <fieldset class="secao">
+          <legend>Dados do montador</legend>
+          <label class="campo-largo">
+            <span>Nome completo *</span>
+            <input type="text" name="nome" required autocomplete="off">
+          </label>
+          <label>
+            <span>CPF</span>
+            <input type="text" name="cpf" inputmode="numeric" data-mascara="cpf" placeholder="000.000.000-00" autocomplete="off">
+          </label>
+          <label>
+            <span>Telefone</span>
+            <input type="tel" name="telefone" inputmode="tel" data-mascara="telefone" placeholder="(51) 99999-0000">
+          </label>
+          <label class="campo-largo">
+            <span>E-mail</span>
+            <input type="email" name="email" autocomplete="off" placeholder="nome@email.com">
+          </label>
+          <label class="campo-largo">
+            <span>Endereço</span>
+            <input type="text" name="endereco" autocomplete="off" placeholder="Rua, número, bairro e cidade">
+          </label>
+        </fieldset>
+        <div class="form-rodape">
+          <p class="erro-form" role="alert"></p>
+          <button type="button" class="btn btn-sec" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn">Salvar montador</button>
+        </div>
       </form>
      </div>
     </section>
@@ -254,7 +365,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="config.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
