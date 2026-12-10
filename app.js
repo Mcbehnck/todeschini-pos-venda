@@ -55,7 +55,7 @@ const DADOS_EXEMPLO = {
 // ---------- Estado ----------
 
 let dados = { clientes: [], montadores: [], obras: [], fotos: [] };
-const filtros = { status: '' };
+const filtros = { status: '', busca: '' };
 
 const $ = (id) => document.getElementById(id);
 
@@ -83,10 +83,11 @@ function el(tag, attrs, filhos) {
   const n = document.createElement(tag);
   Object.entries(attrs || {}).forEach(([k, v]) => {
     if (k === 'texto') n.textContent = v;
+    else if (v == null) return;
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   });
-  (filhos || []).forEach((f) => n.appendChild(f));
+  (filhos || []).forEach((f) => n.append(f));
   return n;
 }
 
@@ -108,8 +109,8 @@ function guardarCache() {
 function redesenhar() {
   const r = lerRota();
   if (document.body.dataset.bloqueado) return;
-  if (r.tela === 'lista') renderLista();
-  else if (r.tela === 'obra') renderObra(r.id);
+  if (r.tela === 'lista' || emPainel(r)) renderLista(false);
+  if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'ajustes') rotear();
 }
 
@@ -446,10 +447,10 @@ function configurarFiltros() {
       class: 'chip',
       'data-valor': st,
       'aria-pressed': String(st === filtros.status),
-      texto: st || 'Todas',
       onclick: () => { filtros.status = st; atualizarChips(); renderLista(); }
-    }));
+    }, [st || 'Todas', el('span', { class: 'chip-qtd' })]));
   });
+  $('busca').addEventListener('input', (e) => { filtros.busca = e.target.value; renderLista(false); });
 }
 
 function atualizarChips() {
@@ -458,17 +459,35 @@ function atualizarChips() {
   });
 }
 
-function obrasFiltradas() {
+// Texto da obra usado na busca (computador): cliente, montador e endereço.
+function textoBusca(o) {
+  const c = porId(dados.clientes, o.cliente_id) || {};
+  const m = porId(dados.montadores, o.montador_id) || {};
+  return semAcento([c.nome, c.endereco, m.nome].join(' '));
+}
+function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+function obrasFiltradas(ignorarStatus) {
+  const termo = semAcento(filtros.busca.trim());
   return dados.obras
     .filter((o) =>
-      !filtros.status || o.status === filtros.status)
+      (ignorarStatus || !filtros.status || o.status === filtros.status) &&
+      (!termo || textoBusca(o).includes(termo)))
     .sort((a, b) => String(b.data).localeCompare(String(a.data)));
 }
 
-function renderLista() {
+// animar = false redesenha sem a entrada em sequência (ex.: painel do computador).
+function renderLista(animar) {
   const ul = $('lista-obras');
   ul.innerHTML = '';
+  ul.classList.toggle('sem-animar', animar === false);
   const obras = obrasFiltradas();
+  const rota = lerRota();
+  const todas = obrasFiltradas(true);
+  document.querySelectorAll('#filtro-status .chip').forEach((b) => {
+    const n = b.dataset.valor ? todas.filter((o) => o.status === b.dataset.valor).length : todas.length;
+    b.querySelector('.chip-qtd').textContent = n;
+  });
 
   obras.forEach((o) => {
     const cliente = porId(dados.clientes, o.cliente_id);
@@ -486,6 +505,7 @@ function renderLista() {
       type: 'button',
       class: 'item-obra',
       'data-status': o.status,
+      'aria-current': rota.tela === 'obra' && rota.id === o.id ? 'true' : null,
       onclick: () => { location.hash = '#obra/' + encodeURIComponent(o.id); }
     }, [
       miniatura,
@@ -501,6 +521,11 @@ function renderLista() {
 
   $('contador').textContent = obras.length + (obras.length === 1 ? ' obra' : ' obras');
   $('lista-vazia').hidden = obras.length > 0;
+}
+
+// No painel do computador a lista fica visível ao lado da obra; mantém os dois em dia.
+function atualizarPainel() {
+  if (emPainel(lerRota())) renderLista(false);
 }
 
 // ---------- Excluir ----------
@@ -565,6 +590,7 @@ async function excluirFoto() {
     guardarCache();
     fecharFoto();
     renderGaleria();
+    atualizarPainel();
     avisar('Foto excluída');
   } catch (err) {
     avisar('Não foi possível excluir. ' + err.message);
@@ -684,6 +710,7 @@ async function mudarStatus(obraId, status) {
   const anterior = o.status;
   o.status = status;
   renderStatus(o);
+  atualizarPainel();
   guardarCache();
   avisar('Status: ' + status);
   try {
@@ -696,6 +723,7 @@ async function mudarStatus(obraId, status) {
     avisar('Não foi possível mudar o status. ' + err.message);
   } finally {
     if (obraAtual === obraId) renderStatus(porId(dados.obras, obraId));
+    atualizarPainel();
   }
 }
 
@@ -924,7 +952,7 @@ async function enviarFila() {
   renderFila();
   if (falhas) $('fila-erro').textContent = falhas + (falhas > 1 ? ' fotos não foram enviadas.' : ' foto não foi enviada.') + ' Toque em Enviar para tentar de novo.';
   if (enviadas) avisar(enviadas > 1 ? enviadas + ' fotos enviadas' : 'Foto enviada');
-  if (lerRota().tela === 'lista') renderLista(); // atualiza contagem de fotos
+  if (lerRota().tela === 'lista' || emPainel(lerRota())) renderLista(false); // atualiza contagem de fotos
 }
 
 function configurarFotos() {
@@ -981,28 +1009,44 @@ function lerRota() {
 // Cadastro de obras só no computador (tela larga).
 const NO_COMPUTADOR = window.matchMedia('(min-width: 900px)');
 
+// No computador, lista, obra e cadastro dividem a mesma tela (painel).
+function emPainel(r) {
+  return NO_COMPUTADOR.matches && ['lista', 'obra', 'form'].includes(r.tela);
+}
+
+function fecharForm() {
+  if (lerRota().tela === 'form') location.hash = lerRota().voltar;
+}
+
 function rotear() {
   fecharFoto();
   if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
   if (r.tela === 'form' && !NO_COMPUTADOR.matches) { location.hash = ''; return; }
-  $('btn-nova-obra').hidden = r.tela !== 'lista';
+  const painel = emPainel(r);
+  const listaVisivel = !$('tela-lista').hidden;
+  $('btn-nova-obra').hidden = painel ? r.tela === 'form' : r.tela !== 'lista';
   ['lista', 'obra', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
-  $('btn-voltar').hidden = ABAS.includes(r.tela);
-  $('titulo').textContent = r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
+  if (painel) $('tela-lista').hidden = false;
+  $('painel-vazio').hidden = !painel || r.tela === 'obra';
+  $('btn-voltar').hidden = painel || ABAS.includes(r.tela);
+  $('titulo').textContent = painel ? TITULOS.lista : r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
+  if (r.tela === 'form') $('form-titulo').textContent = ROTULOS[r.tipo];
   const ativa = r.tela === 'obra' || r.tela === 'form' ? 'lista' : r.tela;
   document.querySelectorAll('#barra [data-aba]').forEach((a) => {
     if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  if (painel) renderLista(listaVisivel ? false : undefined);
   if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
-  else if (r.tela === 'lista') renderLista();
+  else if (r.tela === 'lista' && !painel) renderLista();
   else if (r.tela === 'ajustes') {
     $('ajustes-origem').textContent = modoDemo()
       ? 'Modo demonstração: dados de exemplo.'
       : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados do Drive.';
   }
-  window.scrollTo(0, 0);
+  if (painel) { if (r.tela === 'obra') $('tela-obra').scrollTop = 0; }
+  else window.scrollTo(0, 0);
 }
 
 function iniciar() {
@@ -1021,8 +1065,14 @@ function iniciar() {
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
   $('fechar-visualizador').addEventListener('click', fecharFoto);
   $('visualizador').addEventListener('click', (e) => { if (e.target.id === 'visualizador') fecharFoto(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFoto(); });
+  $('fechar-form').addEventListener('click', fecharForm);
+  $('tela-form').addEventListener('click', (e) => { if (e.target.id === 'tela-form') fecharForm(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('visualizador').hidden) fecharFoto(); else fecharForm();
+  });
   window.addEventListener('hashchange', rotear);
+  NO_COMPUTADOR.addEventListener('change', () => { if (!document.body.dataset.bloqueado) rotear(); });
   carregar();
 }
 
