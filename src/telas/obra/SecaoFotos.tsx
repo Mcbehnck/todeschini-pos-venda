@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Foto, Id, Obra } from '../../dados/tipos';
 import { useDados } from '../../estado/Dados';
 import { nomeMontador } from '../../estado/consultas';
-import { useLocal } from '../../estado/uteis';
+import { useLocal, useMidia } from '../../estado/uteis';
 import { formatarCarimbo } from '../../regras/datas';
 import { Icone } from '../../componentes/Icone';
 import { Modal } from '../../componentes/Modal';
@@ -94,10 +94,12 @@ function EnviarFotos({ obra, aoFechar }: { obra: Obra; aoFechar: () => void }) {
   const [montador, setMontador] = useState<Id | null>(ultimoMontador ?? obra.montador_id);
   const [erro, setErro] = useState('');
   const entrada = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const toque = useMidia('(pointer: coarse)');
 
-  const escolher = () => {
+  const escolher = (alvo: typeof entrada) => {
     if (comodo === 'Outro' && !nomeOutro.trim()) return setErro('Escreva o nome do cômodo.');
-    entrada.current?.click();
+    alvo.current?.click();
   };
 
   const aoEscolherArquivos = (lista: FileList | null) => {
@@ -112,7 +114,10 @@ function EnviarFotos({ obra, aoFechar }: { obra: Obra; aoFechar: () => void }) {
   };
 
   return (
-    <Modal titulo="Adicionar fotos" aoFechar={aoFechar} rodape={<button className="botao primario largo grande" onClick={escolher}><Icone nome="camera" /> Escolher fotos</button>}>
+    <Modal titulo="Adicionar fotos" aoFechar={aoFechar} rodape={toque ? <>
+      <button className="botao grande" onClick={() => escolher(entrada)}><Icone nome="foto" /> Galeria</button>
+      <button className="botao primario grande" onClick={() => escolher(camera)}><Icone nome="camera" /> Tirar foto</button>
+    </> : <button className="botao primario largo grande" onClick={() => escolher(entrada)}><Icone nome="camera" /> Escolher fotos</button>}>
       <div className="form">
         <fieldset className="grupo">
           <legend>Cômodo</legend>
@@ -128,9 +133,10 @@ function EnviarFotos({ obra, aoFechar }: { obra: Obra; aoFechar: () => void }) {
           </Rotulo>
         )}
         <Rotulo texto="Montador"><CampoMontador valor={montador} aoMudar={setMontador} semAviso /></Rotulo>
-        <p className="dica">Pode escolher várias de uma vez, pela câmera ou pela galeria. As fotos são reduzidas antes do envio.</p>
+        <p className="dica">{toque ? 'Tire uma foto na hora ou escolha várias da galeria.' : 'Pode escolher várias de uma vez.'} As fotos são reduzidas antes do envio.</p>
         {erro && <p className="erro-texto" role="alert">{erro}</p>}
         <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={(e) => aoEscolherArquivos(e.target.files)} />
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => aoEscolherArquivos(e.target.files)} />
       </div>
     </Modal>
   );

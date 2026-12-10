@@ -21,10 +21,10 @@
 - **Publicação (2026-12-10):** GitHub Pages pelo workflow `.github/workflows/pages.yml` a cada push no `main`. Com `package.json`, roda `npm run build` e publica `dist/`; sem ele, publica a raiz. Em Settings > Pages, a origem é GitHub Actions.
 - **v2 em construção (2026-12-10):** o código da v1.0 saiu do repositório (fica no histórico, commit `e707ac0`, e no backup do Mateus). Primeiro vem a nova interface, depois o novo sistema de dados. As regras de back-end, dados e fotos abaixo descrevem a v1.0 e valem até serem revistas.
 - **Interface v2 (2026-12-10):** React + TypeScript (Vite) com dados de exemplo. A marca fica em `public/marca/`. Toda leitura e gravação passa por `src/dados/` (interface `Repositorio`; implementação escolhida em `src/dados/index.ts`); regras de negócio em funções puras em `src/regras/`. Interface otimista. Rotas por hash.
-- **Mobile-first**, pensado para uso no celular dos montadores.
+- **Mobile-first**, pensado para uso no celular dos montadores. Todo efeito `:hover` fica dentro de `@media (hover: hover)`, para não grudar no toque (2026-12-10).
 - **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
 - **Dados (2026-12-10):** arquivo `obras.json` no Google Drive, com as listas `clientes`, `montadores`, `obras`, `fotos`. Sem planilha. O Apps Script é só ponte, com operações genéricas (listar, inserir, atualizar, excluir, enviarFoto).
-- **Fotos:** Google Drive, em pastas `Cliente / Obra / Cômodo`; cada foto tem cômodo obrigatório. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7.
+- **Fotos:** Google Drive, em pastas `Cliente / Obra / Cômodo`; cada foto tem cômodo obrigatório. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7. No celular, botões Galeria (várias) e Tirar foto (câmera traseira) (2026-12-10).
 - **Requisições:** POST para o Apps Script com `Content-Type: text/plain`, para evitar bloqueio de CORS.
 - **Projeto piloto:** manter tudo simples e evitar dependências externas.
 - **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; cantos suaves (14px cartões, 10px botões e campos, selos em pílula; 2026-12-10); paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, vermelho, verde-azulado, laranja, roxo, verde), fora da paleta; tema Sistema (padrão, segue o aparelho), Claro ou Escuro; ícone do app é o coração da logo Todeschini; abertura mostra a logo completa e some em menos de 1,1 s. Cadastro de obras só no computador (tela a partir de 900px), pelo botão "Nova obra" no topo à direita; no celular não aparece.
@@ -60,4 +60,5 @@
 | 2026-12-10 | Obras: grade em tela cheia no computador; painel de filtros (status, montador, cidade, próxima visita, ordenação) |
 | 2026-12-10 | Seletor de horário próprio em janela, com horários ocupados do montador |
 | 2026-12-10 | Seletores próprios de obra, tipo e montador (`CampoEscolha`) |
+| 2026-12-10 | Efeitos de hover só em `@media (hover: hover)`; fotos com Galeria e Tirar foto no celular |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
