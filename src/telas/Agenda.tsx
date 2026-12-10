@@ -77,7 +77,7 @@ export function Agenda() {
               <div key={m.id} className="gs-linha">
                 <div className="gs-nome">
                   <strong>{m.nome}</strong>
-                  <small>{naSemana ? plural(naSemana, 'visita na semana', 'visitas na semana') : 'Livre na semana'}</small>
+                  <small>{naSemana ? plural(naSemana, 'visita na semana', 'visitas na semana') : 'Sem visitas na semana'}</small>
                 </div>
                 {semana.map((d, i) => (
                   <CelulaDia key={d} montador={m} data={d} lista={porDia[i].get(m.id) ?? []} hoje={d === hj} aoAgendar={() => setAgendar({ montador_id: m.id, data: d })} />
@@ -93,7 +93,6 @@ export function Agenda() {
   }
 
   const doDia = agendaDoDia(visitas, ids, dia);
-  const livres = montadores.filter((m) => (doDia.get(m.id) ?? []).length === 0);
   return (
     <div className="agenda">
       {navegacao}
@@ -109,7 +108,7 @@ export function Agenda() {
           );
         })}
       </div>
-      <h2 className="agenda-dia">{dataRelativa(dia)}{livres.length > 0 && <span className="livres">{livres.length} livre{livres.length > 1 ? 's' : ''}</span>}</h2>
+      <h2 className="agenda-dia">{dataRelativa(dia)}</h2>
       <ul className="cartoes">
         {montadores.map((m) => {
           const lista = doDia.get(m.id) ?? [];
@@ -117,7 +116,7 @@ export function Agenda() {
             <li key={m.id} className="cartao agenda-montador">
               <div className="am-topo">
                 <strong>{m.nome}</strong>
-                {lista.length === 0 ? <span className="selo-livre">Livre</span> : <span className="suave">{plural(lista.length, 'visita', 'visitas')}</span>}
+                {lista.length > 0 && <span className="suave">{plural(lista.length, 'visita', 'visitas')}</span>}
               </div>
               {lista.length > 0 && <BarraDia lista={lista} legenda />}
               {lista.map((v) => <ItemVisita key={v.id} v={v} />)}
@@ -138,7 +137,7 @@ function CelulaDia({ montador, data, lista, hoje: ehHoje, aoAgendar }: { montado
   if (lista.length === 0) {
     return (
       <div className={`gs-celula ${ehHoje ? 'hoje' : ''}`}>
-        <button className="gs-livre" onClick={aoAgendar} aria-label={rotulo}><span>Livre</span><Icone nome="mais" tamanho={16} /></button>
+        <button className="gs-livre" onClick={aoAgendar} aria-label={rotulo}><Icone nome="mais" tamanho={18} /></button>
       </div>
     );
   }
