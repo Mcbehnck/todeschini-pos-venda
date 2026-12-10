@@ -3,6 +3,7 @@
 // Sem API_URL configurada, o app roda em modo demonstração com os dados abaixo.
 
 const STATUS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
+const VISITAS = ['Vistoria pré-montagem', 'Entrega dos ambientes', 'Montagem dos ambientes', 'Vistoria pós-montagem', 'Entrega técnica'];
 const COMODOS = ['Cozinha', 'Sala', 'Quarto', 'Banheiro', 'Lavanderia', 'Área gourmet', 'Escritório'];
 
 // ---------- Dados de exemplo ----------
@@ -33,13 +34,13 @@ const DADOS_EXEMPLO = {
     { id: 'M3', nome: 'Rafael Oliveira' }
   ],
   obras: [
-    { id: 'O1', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', endereco: 'Rua das Flores, 120 - Centro, Porto Alegre - RS', comodos: '3', data_contrato: '2026-11-20', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
-    { id: 'O2', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet. Segundo dia de montagem.' },
-    { id: 'O3', cliente_id: 'C3', montador_id: 'M1', data: '2026-12-05', status: 'Pendência', observacao: 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.' },
-    { id: 'O4', cliente_id: 'C4', montador_id: 'M3', data: '2026-12-02', status: 'Concluída', observacao: 'Home office montado. Cliente aprovou.' },
-    { id: 'O5', cliente_id: 'C5', montador_id: 'M2', data: '2026-12-12', status: 'Agendada', observacao: 'Banheiro social e lavanderia.' },
-    { id: 'O6', cliente_id: 'C1', montador_id: 'M3', data: '2026-11-28', status: 'Concluída', observacao: 'Painel de TV da sala.' },
-    { id: 'O7', cliente_id: 'C4', montador_id: 'M1', data: '2026-12-09', status: 'Em montagem', observacao: 'Dormitório infantil.' }
+    { id: 'O1', visita: 'Vistoria pré-montagem', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', endereco: 'Rua das Flores, 120 - Centro, Porto Alegre - RS', comodos: '3', data_contrato: '2026-11-20', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
+    { id: 'O2', visita: 'Montagem dos ambientes', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet. Segundo dia de montagem.' },
+    { id: 'O3', visita: 'Vistoria pós-montagem', cliente_id: 'C3', montador_id: 'M1', data: '2026-12-05', status: 'Pendência', observacao: 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.' },
+    { id: 'O4', visita: 'Entrega técnica', cliente_id: 'C4', montador_id: 'M3', data: '2026-12-02', status: 'Concluída', observacao: 'Home office montado. Cliente aprovou.' },
+    { id: 'O5', visita: 'Entrega dos ambientes', cliente_id: 'C5', montador_id: 'M2', data: '2026-12-12', status: 'Agendada', observacao: 'Banheiro social e lavanderia.' },
+    { id: 'O6', visita: 'Entrega técnica', cliente_id: 'C1', montador_id: 'M3', data: '2026-11-28', status: 'Concluída', observacao: 'Painel de TV da sala.' },
+    { id: 'O7', visita: 'Montagem dos ambientes', cliente_id: 'C4', montador_id: 'M1', data: '2026-12-09', status: 'Em montagem', observacao: 'Dormitório infantil.' }
   ],
   fotos: [
     { id: 'F1', obra_id: 'O2', comodo: 'Quarto', url_drive: fotoExemplo('#8a6d4b', 'Closet - início'), data_hora: '2026-12-08T09:15:00', legenda: 'Closet - início' },
@@ -87,7 +88,7 @@ function el(tag, attrs, filhos) {
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   });
-  (filhos || []).forEach((f) => n.append(f));
+  (filhos || []).forEach((f) => { if (f != null) n.append(f); });
   return n;
 }
 
@@ -203,7 +204,7 @@ function normalizar(d) {
   return {
     clientes: lista(d && d.clientes).map((c) => texto(c, CAMPOS.clientes)),
     montadores: lista(d && d.montadores).map((m) => texto(m, CAMPOS.montadores)),
-    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato'])),
+    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato', 'visita'])),
     fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'comodo', 'url_drive', 'data_hora', 'legenda']))
   };
 }
@@ -524,6 +525,9 @@ async function salvarForm(ev) {
 function configurarCadastros() {
   const status = $('form-obra').elements.status;
   STATUS.forEach((s) => status.appendChild(el('option', { value: s, texto: s })));
+  const visita = $('form-obra').elements.visita;
+  VISITAS.forEach((v) => visita.appendChild(el('option', { value: v, texto: v })));
+  $('visita-data').addEventListener('change', (e) => { if (e.target.value) mudarVisita(obraAtual, { data: e.target.value }); });
   ['obra', 'cliente', 'montador'].forEach((t) => {
     const f = $('form-' + t);
     f.addEventListener('submit', salvarForm);
@@ -606,7 +610,7 @@ function atualizarChips() {
 function textoBusca(o) {
   const c = porId(dados.clientes, o.cliente_id) || {};
   const m = porId(dados.montadores, o.montador_id) || {};
-  return semAcento([c.nome, enderecoObra(o), m.nome].join(' '));
+  return semAcento([c.nome, enderecoObra(o), m.nome, o.visita].join(' '));
 }
 function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
@@ -655,6 +659,7 @@ function renderLista(animar) {
       el('span', { class: 'item-meio' }, [
         el('span', { class: 'item-cliente', texto: cliente ? cliente.nome : '(cliente removido)' }),
         el('span', { class: 'item-info', texto: montador ? montador.nome : 'Sem montador' }),
+        o.visita ? el('span', { class: 'item-visita', texto: o.visita }) : null,
         el('span', { class: 'item-data', texto: dataRelativa(o.data) + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
       ]),
       el('span', { class: 'status', 'data-status': o.status, texto: o.status })
@@ -784,9 +789,9 @@ function renderObra(id) {
   $('obra-endereco').textContent = endereco || '-';
   $('obra-telefone').textContent = cliente.telefone || '-';
   $('obra-montador').textContent = montador.nome || '-';
-  $('obra-data').textContent = formatarData(o.data);
   $('obra-comodos').textContent = o.comodos || '-';
   $('obra-contrato').textContent = o.data_contrato ? formatarData(o.data_contrato) : '-';
+  renderVisita(o);
   renderStatus(o);
   renderObservacoes(o);
 
@@ -849,6 +854,41 @@ function renderStatus(o) {
   const st = $('obra-status');
   st.textContent = o.status;
   st.dataset.status = o.status;
+}
+
+function renderVisita(o) {
+  $('obra-data').textContent = formatarData(o.data) + (o.visita ? ' · ' + o.visita : '');
+  $('visita-data').value = o.data || '';
+  const box = $('visita-opcoes');
+  box.innerHTML = '';
+  VISITAS.forEach((v) => box.appendChild(el('button', {
+    type: 'button', class: 'visita-opcao', 'aria-pressed': String(o.visita === v), texto: v,
+    onclick: () => mudarVisita(o.id, { visita: v })
+  })));
+}
+
+// Tipo ou data da visita: muda na tela na hora e salva em segundo plano; se falhar, volta ao anterior.
+async function mudarVisita(obraId, campos) {
+  const o = porId(dados.obras, obraId);
+  if (!o || Object.keys(campos).every((k) => o[k] === campos[k])) return;
+  const anterior = { visita: o.visita, data: o.data };
+  Object.assign(o, campos);
+  renderVisita(o);
+  atualizarPainel();
+  guardarCache();
+  avisar(campos.visita ? 'Visita: ' + campos.visita : 'Data da visita: ' + formatarData(campos.data));
+  try {
+    const nova = await enviar('atualizar', { colecao: 'obras', id: obraId, campos: campos });
+    if (Object.keys(campos).every((k) => o[k] === campos[k])) substituirObra(nova);
+    guardarCache();
+  } catch (err) {
+    Object.keys(campos).forEach((k) => { if (o[k] === campos[k]) o[k] = anterior[k]; });
+    guardarCache();
+    avisar('Não foi possível salvar a visita. ' + err.message);
+  } finally {
+    if (obraAtual === obraId) renderVisita(porId(dados.obras, obraId));
+    atualizarPainel();
+  }
 }
 
 // Troca a obra na lista local pela versão devolvida pelo servidor.

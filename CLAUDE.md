@@ -33,6 +33,7 @@
 - **Projeto piloto:** manter tudo simples e evitar dependências externas.
 - **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta; tema Sistema (padrão, segue o aparelho), Claro ou Escuro; ícone do app é o coração da logo Todeschini; abertura mostra a logo completa e some em menos de 1,1 s. Cadastro de obras só no computador (tela a partir de 900px), pelo botão "Nova obra" no topo à direita; no celular não aparece.
 - **Cadastros (2026-12-10):** obra tem endereço próprio (vem do cliente, editável), cliente, quantidade de cômodos, data de fechamento do contrato, data da montagem, montador, status e observação. Clientes (nome, CPF, telefone, e-mail, CEP, rua e número, complemento, bairro, cidade) e montadores (nome, CPF, telefone, e-mail, endereço) são cadastrados e editados em Ajustes, só no computador, na coluna da direita (tema, dados e acesso à esquerda).
+- **Visita (2026-12-10):** cada obra tem uma visita agendada com tipo (vistoria pré-montagem, entrega dos ambientes, montagem dos ambientes, vistoria pós-montagem, entrega técnica) e data, campos `visita` e `data`. Tipo e data podem ser trocados na tela da obra, também no celular.
 - **Computador (2026-12-10):** a partir de 900px vira painel: menu lateral no lugar das abas, lista de obras à esquerda e obra aberta à direita, busca e contagem nos filtros; "Nova obra" abre em janela. O celular não muda.
 
 ## 4. Repositório
@@ -52,4 +53,5 @@
 | 2026-12-10 | Dados saem da planilha para `obras.json` no Drive; fotos por cômodo |
 | 2026-12-10 | Layout de painel no computador |
 | 2026-12-10 | Campos novos da obra; cadastro de clientes e montadores em Ajustes |
+| 2026-12-10 | Tipo de visita na obra |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
