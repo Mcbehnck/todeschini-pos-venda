@@ -24,13 +24,14 @@
   - `app.js`
   - `config.js` (URL do Web App e chave de acesso)
   - `Code.gs` (Apps Script)
+  - `manifest.json` e `icones/` (logo em SVG, ícone do coração em SVG e PNG)
 - **Mobile-first**, pensado para uso no celular dos montadores.
 - **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
 - **Dados (2026-12-10):** arquivo `obras.json` no Google Drive, com as listas `clientes`, `montadores`, `obras`, `fotos`. Sem planilha. O Apps Script é só ponte, com operações genéricas (listar, inserir, atualizar, excluir, enviarFoto).
 - **Fotos:** Google Drive, em pastas `Cliente / Obra / Cômodo`; cada foto tem cômodo obrigatório. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7.
 - **Requisições:** POST para o Apps Script com `Content-Type: text/plain`, para evitar bloqueio de CORS.
 - **Projeto piloto:** manter tudo simples e evitar dependências externas.
-- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta.
+- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta; ícone do app é o coração da logo Todeschini; abertura mostra a logo completa e some em menos de 1,1 s.
 
 ## 4. Repositório
 - `mcbehnck/todeschini-pos-venda`
