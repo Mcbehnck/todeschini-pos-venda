@@ -18,6 +18,15 @@ export const NOME_VISITA: Record<TipoVisita, string> = {
   entrega_tecnica: 'Entrega técnica',
 };
 
+/** Nome curto, para a grade da agenda. */
+export const NOME_CURTO_VISITA: Record<TipoVisita, string> = {
+  vistoria_pre: 'Vistoria pré',
+  entrega_ambientes: 'Entrega',
+  montagem: 'Montagem',
+  vistoria_pos: 'Vistoria pós',
+  entrega_tecnica: 'Entrega técnica',
+};
+
 /** Fase das pendências que uma visita pode encontrar. */
 export function faseDaVisita(tipo: TipoVisita): Fase {
   return tipo === 'vistoria_pre' || tipo === 'entrega_ambientes' ? 'cliente' : 'montagem';

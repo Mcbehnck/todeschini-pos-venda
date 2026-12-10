@@ -31,3 +31,24 @@ export function agendaDoDia(visitas: Visita[], montadorIds: Id[], data: DataISO)
   }
   return mapa;
 }
+
+/** Primeiro horário livre do montador no dia, a partir de `aPartirDe`. Sem montador, devolve `aPartirDe`. */
+export function primeiroHorarioLivre(
+  visitas: Visita[],
+  montadorId: Id | null,
+  data: DataISO | null,
+  horarios: Hora[],
+  aPartirDe: Hora = '08:00',
+  ignorarId?: Id,
+): Hora {
+  if (!montadorId || !data) return aPartirDe;
+  const ocupadas = new Set(disponibilidade(visitas, montadorId, data, null, ignorarId).noDia.map((v) => v.hora));
+  return horarios.find((h) => h >= aPartirDe && !ocupadas.has(h)) ?? horarios.find((h) => !ocupadas.has(h)) ?? aPartirDe;
+}
+
+/** Posição (0 a 1) de um horário na faixa do dia de trabalho (07:00 a 19:00), para a barra de ocupação. */
+export function posicaoNoDia(hora: Hora, inicio = 7, fim = 19): number {
+  const [h, m] = hora.split(':').map(Number);
+  const p = (h + m / 60 - inicio) / (fim - inicio);
+  return Math.min(1, Math.max(0, p));
+}

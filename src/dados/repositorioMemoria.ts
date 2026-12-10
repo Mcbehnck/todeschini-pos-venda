@@ -5,7 +5,7 @@ import type { EnderecoCep, OpcoesEnvioFoto, Repositorio } from './repositorio';
 import { novoId } from './repositorio';
 import { criarDadosExemplo, type DadosExemplo } from './exemplo';
 
-const CHAVE_DADOS = 'tpv.dados.v1';
+const CHAVE_DADOS = 'tpv.dados.v2'; // v2: dados de exemplo com várias visitas por dia
 const CHAVE_SESSAO = 'tpv.sessao';
 
 const esperar = (ms = 300 + Math.random() * 300) => new Promise((r) => setTimeout(r, ms));
@@ -20,6 +20,7 @@ export class RepositorioMemoria implements Repositorio {
 
   private carregar(): DadosExemplo {
     try {
+      localStorage.removeItem('tpv.dados.v1');
       const salvo = localStorage.getItem(CHAVE_DADOS);
       if (salvo) return JSON.parse(salvo);
     } catch {

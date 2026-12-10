@@ -33,6 +33,7 @@
 - **Status automático (2026-12-10):** ninguém muda status à mão. Calculado por visitas feitas e pendências abertas: Assistência (pendência de montagem) > Obra com pendência (pendência do cliente) > Concluída (entrega técnica feita) > Em montagem (montagem ou vistoria pós feita) > Liberada (vistoria pré ou entrega feita) > Aguardando vistoria. Seis cores próprias. Pendências na coleção `pendencias` (obra_id, visita_id, fase cliente/montagem, tipo, descricao, aberta_em, resolvida_em).
 - **Filtros de obras (2026-12-10):** busca e botão de funil com painel (sem selos de status soltos na tela): ordenar por, próxima visita, status, montador e cidade; filtros ativos aparecem como etiquetas removíveis. No celular, cartões.
 - **Datas (2026-12-10):** calendário próprio do site em todos os campos de data; nunca o seletor do sistema do aparelho. Horário em lista de 30 em 30 min (07:00 a 19:00), numa janela própria no estilo do calendário (`CampoHora`), com ponto nos horários em que o montador já tem visita (2026-12-10). Listas de escolha (obra, tipo de visita, montador) também em janela própria (`CampoEscolha`), nunca o `<select>` do sistema; obra com busca, montador mostrando a agenda do dia (2026-12-10).
+- **Agenda (2026-12-10):** um montador pode ter várias visitas no mesmo dia; conflito só no mesmo horário. A semana se escolhe tocando no rótulo (calendário do app). Cada célula empilha as visitas, com faixa de ocupação 07h–19h e botão para agendar mais uma; o horário sugerido é o primeiro livre.
 - **Computador (2026-12-10):** a partir de 900px vira painel: menu lateral no lugar das abas; obras em grade de cartões ocupando toda a área, e a obra abre numa janela grande ao clicar (2026-12-10); "Nova obra" abre em janela. O celular não muda.
 
 ## 4. Repositório
@@ -61,4 +62,5 @@
 | 2026-12-10 | Seletor de horário próprio em janela, com horários ocupados do montador |
 | 2026-12-10 | Seletores próprios de obra, tipo e montador (`CampoEscolha`) |
 | 2026-12-10 | Efeitos de hover só em `@media (hover: hover)`; fotos com Galeria e Tirar foto no celular |
+| 2026-12-10 | Agenda com várias visitas por dia e escolha da semana pelo calendário |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
