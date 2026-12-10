@@ -84,13 +84,13 @@ export function CampoMontador({ valor, aoMudar, data, hora, ignorarVisita, semAv
     <>
       <CampoEscolha
         rotulo="Montador" valor={valor} aoMudar={aoMudar} vazio="Sem montador"
-        opcoes={montadores.map((m) => ({ valor: m.id, titulo: m.nome, detalhe: data ? <DispMontador visitas={disponibilidade(visitas, m.id, data, hora ?? null, ignorarVisita)} /> : undefined }))}
+        opcoes={montadores.map((m) => ({ valor: m.id, titulo: m.nome, detalhe: data ? <DispMontador visitas={disponibilidade(visitas, m.id, data, hora ?? null, ignorarVisita)} hora={hora} /> : undefined }))}
       />
       {!semAviso && disp && valor && (
         disp.noHorario.length > 0 ? (
-          <span className="disp ocupado"><Icone nome="alerta" tamanho={16} /> Já tem visita neste horário: {nomeObra(disp.noHorario[0])}.</span>
+          <span className="disp ocupado"><Icone nome="alerta" tamanho={16} /> Já tem visita às {hora}: {nomeObra(disp.noHorario[0])}. Escolha outro horário.</span>
         ) : disp.noDia.length > 0 ? (
-          <span className="disp atencao"><Icone nome="relogio" tamanho={16} /> Neste dia: {disp.noDia.map((v) => `${v.hora} ${NOME_VISITA[v.tipo].split(' ')[0]} (${nomeObra(v).split(' ')[0]})`).join(', ')}.</span>
+          <span className="disp livre"><Icone nome="check" tamanho={16} /> Livre{hora ? ` às ${hora}` : ''}. Outras visitas no dia: {disp.noDia.map((v) => `${v.hora} ${nomeObra(v).split(' ')[0]}`).join(', ')}.</span>
         ) : (
           <span className="disp livre"><Icone nome="check" tamanho={16} /> Livre neste dia.</span>
         )
@@ -99,10 +99,11 @@ export function CampoMontador({ valor, aoMudar, data, hora, ignorarVisita, semAv
   );
 }
 
-function DispMontador({ visitas: d }: { visitas: Disponibilidade }) {
-  if (d.noHorario.length > 0) return <span className="escolha-detalhe ocupado">Já tem visita neste horário</span>;
-  if (d.noDia.length > 0) return <span className="escolha-detalhe atencao">Neste dia: {d.noDia.map((v) => v.hora).join(', ')}</span>;
-  return <span className="escolha-detalhe livre">Livre neste dia</span>;
+function DispMontador({ visitas: d, hora }: { visitas: Disponibilidade; hora?: Hora | null }) {
+  const dia = d.noDia.length > 0 ? ` · no dia: ${d.noDia.map((v) => v.hora).join(', ')}` : '';
+  if (d.noHorario.length > 0) return <span className="escolha-detalhe ocupado">Ocupado às {hora}{dia}</span>;
+  if (d.noDia.length > 0) return <span className="escolha-detalhe livre">Livre{hora ? ` às ${hora}` : ''}{dia}</span>;
+  return <span className="escolha-detalhe livre">Livre o dia todo</span>;
 }
 
 /** Tipo de visita, na ordem do processo. */

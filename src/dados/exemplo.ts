@@ -32,9 +32,15 @@ export function criarDadosExemplo(referencia = paraISO(new Date())): DadosExempl
     { id: 'c5', nome: 'Patrícia Moura', cpf: '238.506.490-87', telefone: '(51) 98172-9036', email: 'patricia.moura@exemplo.com', cep: '93010-001', rua_numero: 'Rua Independência, 620', complemento: 'Ap. 1204', bairro: 'Centro', cidade: 'São Leopoldo' },
     { id: 'c6', nome: 'Gustavo Lenz', cpf: '559.013.760-28', telefone: '(51) 99540-3317', email: 'gustavo.lenz@exemplo.com', cep: '94010-000', rua_numero: 'Av. José Loureiro da Silva, 1200', complemento: '', bairro: 'Centro', cidade: 'Gravataí' },
     { id: 'c7', nome: 'Aline Schneider', cpf: '783.660.250-12', telefone: '(51) 98861-0245', email: 'aline.schneider@exemplo.com', cep: '93260-000', rua_numero: 'Rua Tamandaré, 300', complemento: 'Casa 2', bairro: 'Centro', cidade: 'Esteio' },
+    { id: 'c9', nome: 'Luciana Prates', cpf: '402.118.930-76', telefone: '(51) 99631-2084', email: 'luciana.prates@exemplo.com', cep: '90620-000', rua_numero: 'Av. Ipiranga, 6681', complemento: 'Ap. 1601', bairro: 'Partenon', cidade: 'Porto Alegre' },
+    { id: 'c10', nome: 'Rodrigo Fontana', cpf: '317.540.280-19', telefone: '(51) 98244-7310', email: 'rodrigo.fontana@exemplo.com', cep: '92020-000', rua_numero: 'Rua XV de Janeiro, 410', complemento: '', bairro: 'Centro', cidade: 'Canoas' },
+    { id: 'c11', nome: 'Camila Rech', cpf: '650.207.430-58', telefone: '(51) 99418-6625', email: 'camila.rech@exemplo.com', cep: '93025-000', rua_numero: 'Rua São Joaquim, 1020', complemento: 'Casa', bairro: 'Centro', cidade: 'São Leopoldo' },
+    { id: 'c12', nome: 'Bruno Mattiello', cpf: '829.664.100-35', telefone: '(54) 99230-5517', email: 'bruno.mattiello@exemplo.com', cep: '95010-000', rua_numero: 'Rua Pinheiro Machado, 2200', complemento: 'Ap. 704', bairro: 'Centro', cidade: 'Caxias do Sul' },
+    { id: 'c13', nome: 'Tatiane Klein', cpf: '193.827.560-41', telefone: '(51) 98577-0193', email: 'tatiane.klein@exemplo.com', cep: '91330-000', rua_numero: 'Rua Carlos Trein Filho, 85', complemento: 'Ap. 202', bairro: 'Auxiliadora', cidade: 'Porto Alegre' },
     { id: 'c8', nome: 'Marcelo Pereira', cpf: '096.384.570-63', telefone: '(51) 99207-5589', email: 'marcelo.pereira@exemplo.com', cep: '90410-006', rua_numero: 'Av. Protásio Alves, 2900', complemento: 'Ap. 503', bairro: 'Petrópolis', cidade: 'Porto Alegre' },
   ];
 
+  clientes.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   const end = (c: Cliente) => ({ cep: c.cep, rua_numero: c.rua_numero, complemento: c.complemento, bairro: c.bairro, cidade: c.cidade });
   const obra = (id: string, cli: number, montador: string, comodos: number, contrato: number, montagem: number | null, observacao = '', endereco?: Partial<Obra>): Obra => ({
     id, cliente_id: `c${cli}`, ...end(clientes[cli - 1]), ...endereco,
@@ -52,6 +58,11 @@ export function criarDadosExemplo(referencia = paraISO(new Date())): DadosExempl
     obra('o7', 7, 'm3', 4, -60, -8),
     obra('o8', 8, 'm4', 3, -70, -15, 'Porta do aéreo da cozinha chegou riscada.'),
     obra('o9', 1, 'm1', 2, -95, -35, 'Casa de praia.', { cep: '95588-000', rua_numero: 'Rua das Gaivotas, 88', complemento: '', bairro: 'Atlântida', cidade: 'Xangri-lá' }),
+    obra('o11', 9, 'm1', 2, -8, 28),
+    obra('o12', 10, 'm2', 3, -12, 22, 'Interfone com defeito, ligar ao chegar.'),
+    obra('o13', 11, 'm3', 4, -14, 16),
+    obra('o14', 12, 'm4', 3, -6, 35),
+    obra('o15', 13, 'm1', 2, -9, 26),
     obra('o10', 3, 'm3', 1, -5, 25, 'Escritório da cliente, sala comercial.', { cep: '93310-000', rua_numero: 'Av. Pedro Adams Filho, 5600', complemento: 'Sala 1102', bairro: 'Centro', cidade: 'Novo Hamburgo' }),
   ];
 
@@ -92,6 +103,17 @@ export function criarDadosExemplo(referencia = paraISO(new Date())): DadosExempl
     visita('o9', 'entrega_tecnica', -7, '10:00', 'm1', true),
     visita('o10', 'vistoria_pre', 0, '16:00', 'm3', false),
     visita('o6', 'entrega_tecnica', 10, '10:30', 'm2', false),
+    // Várias visitas do mesmo montador no mesmo dia, em horários diferentes.
+    visita('o11', 'vistoria_pre', 0, '08:30', 'm1', false),
+    visita('o15', 'vistoria_pre', 0, '14:00', 'm1', false),
+    visita('o11', 'entrega_ambientes', 2, '09:00', 'm1', false),
+    visita('o15', 'entrega_ambientes', 2, '13:30', 'm1', false),
+    visita('o12', 'vistoria_pre', -2, '15:00', 'm2', true),
+    visita('o12', 'entrega_ambientes', 1, '08:30', 'm2', false),
+    visita('o13', 'vistoria_pre', -1, '09:30', 'm3', true),
+    visita('o13', 'entrega_ambientes', 0, '10:00', 'm3', false),
+    visita('o14', 'vistoria_pre', 1, '10:00', 'm4', false),
+    visita('o14', 'vistoria_pre', -3, '14:30', 'm4', true, 'Primeira medição.'),
   ];
 
   let np = 0;

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { DataISO } from '../dados/tipos';
-import { DIAS_LETRA, MESES, deISO, formatarData, hoje, paraISO } from '../regras/datas';
+import { DIAS_LETRA, MESES, deISO, diasDaSemana, formatarData, hoje, paraISO } from '../regras/datas';
 import { Icone } from './Icone';
 import { Modal } from './Modal';
 
-/** Calendário próprio do app: semana começa no domingo, hoje destacado. */
-export function Calendario({ valor, aoEscolher }: { valor: DataISO | null; aoEscolher: (d: DataISO) => void }) {
+/** Calendário próprio do app: semana começa no domingo, hoje destacado. Com `semana`, destaca a semana inteira do valor. */
+export function Calendario({ valor, aoEscolher, semana = false }: { valor: DataISO | null; aoEscolher: (d: DataISO) => void; semana?: boolean }) {
   const base = deISO(valor ?? hoje());
   const [mes, setMes] = useState({ a: base.getFullYear(), m: base.getMonth() });
   const primeiro = new Date(mes.a, mes.m, 1);
@@ -14,10 +14,11 @@ export function Calendario({ valor, aoEscolher }: { valor: DataISO | null; aoEsc
   const ultimaSemanaVazia = dias[35].getMonth() !== mes.m;
   const visiveis = ultimaSemanaVazia ? dias.slice(0, 35) : dias;
   const hj = hoje();
+  const daSemana = new Set(semana && valor ? diasDaSemana(valor) : []);
   const mudar = (n: number) => setMes(({ a, m }) => ({ a: m + n < 0 ? a - 1 : m + n > 11 ? a + 1 : a, m: (m + n + 12) % 12 }));
 
   return (
-    <div className="calendario">
+    <div className={`calendario ${semana ? 'cal-semanas' : ''}`}>
       <div className="cal-topo">
         <button type="button" className="botao-icone" onClick={() => mudar(-1)} aria-label="Mês anterior"><Icone nome="voltar" /></button>
         <strong aria-live="polite">{MESES[mes.m]} {mes.a}</strong>
@@ -30,15 +31,19 @@ export function Calendario({ valor, aoEscolher }: { valor: DataISO | null; aoEsc
           const classes = ['cal-dia'];
           if (d.getMonth() !== mes.m) classes.push('fora');
           if (iso === hj) classes.push('hoje');
-          if (iso === valor) classes.push('escolhido');
+          if (semana) {
+            if (daSemana.has(iso)) classes.push('na-semana');
+            if (d.getDay() === 0) classes.push('sem-ini');
+            if (d.getDay() === 6) classes.push('sem-fim');
+          } else if (iso === valor) classes.push('escolhido');
           return (
-            <button type="button" key={iso} className={classes.join(' ')} onClick={() => aoEscolher(iso)} aria-label={formatarData(iso)} aria-pressed={iso === valor}>
+            <button type="button" key={iso} className={classes.join(' ')} onClick={() => aoEscolher(iso)} aria-label={formatarData(iso)} aria-pressed={semana ? daSemana.has(iso) : iso === valor}>
               {d.getDate()}
             </button>
           );
         })}
       </div>
-      <button type="button" className="botao cal-hoje" onClick={() => aoEscolher(hj)}>Hoje</button>
+      <button type="button" className="botao cal-hoje" onClick={() => aoEscolher(hj)}>{semana ? 'Esta semana' : 'Hoje'}</button>
     </div>
   );
 }

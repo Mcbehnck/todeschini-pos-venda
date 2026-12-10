@@ -4,6 +4,7 @@
 v2: interface completa em React + TypeScript (Vite), rodando com dados de exemplo em memória (localStorage). Aguardando revisão e merge do PR.
 
 ## Histórico
+- **2026-12-10** — Agenda para várias visitas por dia: o rótulo da semana abre o calendário do app (semana inteira destacada); no computador cada célula empilha as visitas do montador, com faixa de ocupação 07h–19h e botão "+ Agendar" para mais uma; cabeçalhos com total de visitas por dia e por montador. No celular, contagem de visitas em cada dia, faixa de ocupação e "Agendar mais uma" em cada montador. Conflito só no mesmo horário; o seletor de montador mostra "Livre às HH:MM" e as outras visitas do dia; ao agendar pela Agenda, o horário sugerido é o primeiro livre. Dados de exemplo com 2 visitas no mesmo dia (chave de dados `tpv.dados.v2`).
 - **2026-12-10** — Fotos no celular: botões Galeria e Tirar foto (câmera traseira). Efeitos de passar o mouse só valem em aparelhos com mouse, para o botão sob o dedo não ficar escuro ao abrir a obra.
 - **2026-12-10** — Visualizador de fotos abre na frente da janela da obra; no computador fica numa caixa menor e centralizada. Setas e Esc voltaram a funcionar com a obra aberta.
 - **2026-12-10** — Seletores próprios de obra (com busca), tipo de visita (com a etapa) e montador (com a agenda de cada um no dia escolhido), em janela no estilo do calendário (`CampoEscolha`). Não sobra nenhum seletor do sistema nos formulários.

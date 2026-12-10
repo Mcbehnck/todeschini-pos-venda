@@ -7,6 +7,8 @@ import { CampoEscolha } from '../../componentes/Escolha';
 import { CampoData } from '../../componentes/Calendario';
 import { CampoHora, CampoTipoVisita, CampoMontador, Rotulo } from '../../componentes/Campos';
 import { ordenarVisitas, proximoTipo } from '../../regras/visitas';
+import { primeiroHorarioLivre } from '../../regras/disponibilidade';
+import { HORARIOS } from '../../regras/datas';
 import { useAvisar } from '../../estado/Avisos';
 
 interface Props {
@@ -31,7 +33,7 @@ export function FormVisita({ obra, visita, inicial, aoFechar }: Props) {
   const obraAtual = obras.find((o) => o.id === obraId);
   const [tipo, setTipo] = useState<TipoVisita>(visita?.tipo ?? tipoSugerido(visitas.filter((v) => v.obra_id === obraId)));
   const [data, setData] = useState<DataISO | null>(visita?.data ?? inicial?.data ?? null);
-  const [hora, setHora] = useState(visita?.hora ?? '08:00');
+  const [hora, setHora] = useState(() => visita?.hora ?? (inicial?.montador_id && inicial.data ? primeiroHorarioLivre(visitas, inicial.montador_id, inicial.data, HORARIOS) : '08:00'));
   const [montador, setMontador] = useState<Id | null>(visita ? visita.montador_id : inicial?.montador_id !== undefined ? inicial.montador_id : obra?.montador_id ?? null);
   const [observacao, setObservacao] = useState(visita?.observacao ?? '');
   const [erro, setErro] = useState('');
