@@ -412,6 +412,14 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
   .estado { grid-column: 1 / -1; grid-row: 1; margin: 12px 24px 0; }
   #tela-senha, #tela-ajustes { grid-column: 1 / -1; padding: 20px 24px; }
   #tela-senha > *, #tela-ajustes > * { max-width: 560px; }
+  /* Ajustes: tema, dados e acesso à esquerda; cadastros à direita */
+  #tela-ajustes:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 640px); grid-template-rows: auto auto auto 1fr;
+    column-gap: 16px; align-items: start; align-content: start;
+  }
+  #tela-ajustes > * { grid-column: 1; }
+  #tela-ajustes > .cartao-cadastros { grid-column: 2; grid-row: 1 / 5; max-width: none; }
+  .cadastro-lista { max-height: 40vh; }
 
   /* Coluna da lista */
   #tela-lista { grid-column: 1; padding: 14px 16px 24px; border-right: 1px solid var(--borda); animation: none; }
