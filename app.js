@@ -34,13 +34,23 @@ const DADOS_EXEMPLO = {
     { id: 'M3', nome: 'Rafael Oliveira' }
   ],
   obras: [
-    { id: 'O1', visita: 'Vistoria pré-montagem', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', endereco: 'Rua das Flores, 120 - Centro, Porto Alegre - RS', comodos: '3', data_contrato: '2026-11-20', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
-    { id: 'O2', visita: 'Montagem dos ambientes', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet. Segundo dia de montagem.' },
-    { id: 'O3', visita: 'Vistoria pós-montagem', cliente_id: 'C3', montador_id: 'M1', data: '2026-12-05', status: 'Pendência', observacao: 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.' },
-    { id: 'O4', visita: 'Entrega técnica', cliente_id: 'C4', montador_id: 'M3', data: '2026-12-02', status: 'Concluída', observacao: 'Home office montado. Cliente aprovou.' },
-    { id: 'O5', visita: 'Entrega dos ambientes', cliente_id: 'C5', montador_id: 'M2', data: '2026-12-12', status: 'Agendada', observacao: 'Banheiro social e lavanderia.' },
-    { id: 'O6', visita: 'Entrega técnica', cliente_id: 'C1', montador_id: 'M3', data: '2026-11-28', status: 'Concluída', observacao: 'Painel de TV da sala.' },
-    { id: 'O7', visita: 'Montagem dos ambientes', cliente_id: 'C4', montador_id: 'M1', data: '2026-12-09', status: 'Em montagem', observacao: 'Dormitório infantil.' }
+    { id: 'O1', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', endereco: 'Rua das Flores, 120 - Centro, Porto Alegre - RS', comodos: '3', data_contrato: '2026-11-20', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
+    { id: 'O2', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet. Segundo dia de montagem.' },
+    { id: 'O3', cliente_id: 'C3', montador_id: 'M1', data: '2026-12-05', status: 'Pendência', observacao: 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.' },
+    { id: 'O4', cliente_id: 'C4', montador_id: 'M3', data: '2026-12-02', status: 'Concluída', observacao: 'Home office montado. Cliente aprovou.' },
+    { id: 'O5', cliente_id: 'C5', montador_id: 'M2', data: '2026-12-12', status: 'Agendada', observacao: 'Banheiro social e lavanderia.' },
+    { id: 'O6', cliente_id: 'C1', montador_id: 'M3', data: '2026-11-28', status: 'Concluída', observacao: 'Painel de TV da sala.' },
+    { id: 'O7', cliente_id: 'C4', montador_id: 'M1', data: '2026-12-09', status: 'Em montagem', observacao: 'Dormitório infantil.' }
+  ],
+  visitas: [
+    { id: 'V1', obra_id: 'O1', tipo: 'Vistoria pré-montagem', data: '2026-12-10', hora: '09:00', montador_id: 'M1', observacao: 'Conferir pontos elétricos da cozinha.' },
+    { id: 'V2', obra_id: 'O1', tipo: 'Entrega dos ambientes', data: '2026-12-17', hora: '08:00', montador_id: '', observacao: '' },
+    { id: 'V3', obra_id: 'O1', tipo: 'Montagem dos ambientes', data: '2026-12-18', hora: '08:00', montador_id: 'M1', observacao: '' },
+    { id: 'V4', obra_id: 'O2', tipo: 'Montagem dos ambientes', data: '2026-12-08', hora: '08:00', montador_id: 'M2', observacao: '' },
+    { id: 'V5', obra_id: 'O2', tipo: 'Vistoria pós-montagem', data: '2026-12-15', hora: '14:00', montador_id: 'M2', observacao: '' },
+    { id: 'V6', obra_id: 'O3', tipo: 'Vistoria pós-montagem', data: '2026-12-19', hora: '10:30', montador_id: 'M1', observacao: 'Trocar porta do aéreo.' },
+    { id: 'V7', obra_id: 'O5', tipo: 'Vistoria pré-montagem', data: '2026-12-12', hora: '', montador_id: 'M2', observacao: '' },
+    { id: 'V8', obra_id: 'O4', tipo: 'Entrega técnica', data: '2026-12-02', hora: '16:00', montador_id: 'M3', observacao: '' }
   ],
   fotos: [
     { id: 'F1', obra_id: 'O2', comodo: 'Quarto', url_drive: fotoExemplo('#8a6d4b', 'Closet - início'), data_hora: '2026-12-08T09:15:00', legenda: 'Closet - início' },
@@ -55,7 +65,7 @@ const DADOS_EXEMPLO = {
 
 // ---------- Estado ----------
 
-let dados = { clientes: [], montadores: [], obras: [], fotos: [] };
+let dados = { clientes: [], montadores: [], obras: [], visitas: [], fotos: [] };
 const filtros = { status: '', busca: '' };
 
 const $ = (id) => document.getElementById(id);
@@ -189,7 +199,7 @@ function entrar(ev) {
 function sair() {
   limparChave();
   try { localStorage.removeItem(CACHE_LOCAL); } catch (e) { /* nada */ }
-  dados = { clientes: [], montadores: [], obras: [], fotos: [] };
+  dados = { clientes: [], montadores: [], obras: [], visitas: [], fotos: [] };
   location.hash = '';
   pedirSenha();
 }
@@ -204,7 +214,8 @@ function normalizar(d) {
   return {
     clientes: lista(d && d.clientes).map((c) => texto(c, CAMPOS.clientes)),
     montadores: lista(d && d.montadores).map((m) => texto(m, CAMPOS.montadores)),
-    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato', 'visita'])),
+    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato'])),
+    visitas: lista(d && d.visitas).map((v) => texto(v, ['id', 'obra_id', 'tipo', 'data', 'hora', 'montador_id', 'observacao'])),
     fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'comodo', 'url_drive', 'data_hora', 'legenda']))
   };
 }
@@ -326,7 +337,7 @@ function gravarDemo(acao, d) {
       url_drive: 'data:image/jpeg;base64,' + d.base64, data_hora: agoraISO()
     });
   }
-  const prefixos = { clientes: 'C', montadores: 'M', obras: 'O' };
+  const prefixos = { clientes: 'C', montadores: 'M', obras: 'O', visitas: 'V' };
   return espera(Object.assign({ id: novoId(d.colecao, prefixos[d.colecao]) }, d.item));
 }
 
@@ -423,6 +434,7 @@ function prepararFormObra() {
 
 function limparForm(f) {
   f.reset();
+  f.querySelectorAll('input[data-campo-data]').forEach((i) => { i.value = ''; });
   f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
   if (f.id === 'form-obra') { enderecoAuto = ''; atualizarClienteObra(); }
 }
@@ -453,7 +465,7 @@ function validar(f) {
   let ok = true;
   f.querySelectorAll('[required]').forEach((campo) => {
     const vazio = !campo.value.trim();
-    campo.setAttribute('aria-invalid', String(vazio));
+    (campo.botaoData || campo).setAttribute('aria-invalid', String(vazio));
     if (vazio) ok = false;
   });
   return ok;
@@ -490,12 +502,25 @@ async function salvarForm(ev) {
   try {
     const lista = LISTAS[tipo];
     if (tipo === 'obra' && !payload.status) payload.status = 'Agendada';
+    const primeiraVisita = tipo === 'obra' && !editando
+      ? { tipo: payload.visita_tipo, data: payload.data, hora: payload.visita_hora, montador_id: payload.montador_id, observacao: '' }
+      : null;
+    delete payload.visita_tipo;
+    delete payload.visita_hora;
     const novo = editando
       ? await enviar('atualizar', { colecao: lista, id: editando, campos: payload })
       : await enviar('inserir', { colecao: lista, item: payload });
     const item = normalizar({ [lista]: [novo] })[lista][0];
     const i = dados[lista].findIndex((x) => x.id === item.id);
     if (i >= 0) dados[lista][i] = item; else dados[lista].push(item);
+    if (primeiraVisita) {
+      try {
+        const v = await enviar('inserir', { colecao: 'visitas', item: Object.assign({ obra_id: item.id }, primeiraVisita) });
+        dados.visitas.push(normalizar({ visitas: [v] }).visitas[0]);
+      } catch (e) {
+        avisar('Obra salva, mas a visita não. Agende pela tela da obra.');
+      }
+    }
     guardarCache();
     limparForm(f);
     f.dataset.editando = '';
@@ -525,9 +550,9 @@ async function salvarForm(ev) {
 function configurarCadastros() {
   const status = $('form-obra').elements.status;
   STATUS.forEach((s) => status.appendChild(el('option', { value: s, texto: s })));
-  const visita = $('form-obra').elements.visita;
-  VISITAS.forEach((v) => visita.appendChild(el('option', { value: v, texto: v })));
-  $('visita-data').addEventListener('change', (e) => { if (e.target.value) mudarVisita(obraAtual, { data: e.target.value }); });
+  const tipo = $('form-obra').elements.visita_tipo;
+  VISITAS.forEach((v) => tipo.appendChild(el('option', { value: v, texto: v })));
+  preencherHoras($('form-obra').elements.visita_hora);
   ['obra', 'cliente', 'montador'].forEach((t) => {
     const f = $('form-' + t);
     f.addEventListener('submit', salvarForm);
@@ -610,7 +635,8 @@ function atualizarChips() {
 function textoBusca(o) {
   const c = porId(dados.clientes, o.cliente_id) || {};
   const m = porId(dados.montadores, o.montador_id) || {};
-  return semAcento([c.nome, enderecoObra(o), m.nome, o.visita].join(' '));
+  const v = visitaDestaque(o);
+  return semAcento([c.nome, enderecoObra(o), m.nome, v && v.tipo].join(' '));
 }
 function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
@@ -620,7 +646,7 @@ function obrasFiltradas(ignorarStatus) {
     .filter((o) =>
       (ignorarStatus || !filtros.status || o.status === filtros.status) &&
       (!termo || textoBusca(o).includes(termo)))
-    .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    .sort((a, b) => String(dataReferencia(b)).localeCompare(String(dataReferencia(a))));
 }
 
 // animar = false redesenha sem a entrada em sequência (ex.: painel do computador).
@@ -648,6 +674,7 @@ function renderLista(animar) {
       : el('span', { class: 'item-foto item-sem-foto', 'aria-hidden': 'true' });
     if (!fotos.length) miniatura.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
+    const visita = visitaDestaque(o);
     const botao = el('button', {
       type: 'button',
       class: 'item-obra',
@@ -659,8 +686,8 @@ function renderLista(animar) {
       el('span', { class: 'item-meio' }, [
         el('span', { class: 'item-cliente', texto: cliente ? cliente.nome : '(cliente removido)' }),
         el('span', { class: 'item-info', texto: montador ? montador.nome : 'Sem montador' }),
-        o.visita ? el('span', { class: 'item-visita', texto: o.visita }) : null,
-        el('span', { class: 'item-data', texto: dataRelativa(o.data) + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
+        visita ? el('span', { class: 'item-visita', texto: visita.tipo }) : null,
+        el('span', { class: 'item-data', texto: dataRelativa(visita ? visita.data : o.data) + (visita && visita.hora ? ' às ' + visita.hora : '') + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
       ]),
       el('span', { class: 'status', 'data-status': o.status, texto: o.status })
     ]);
@@ -713,6 +740,7 @@ async function excluirObra() {
     await enviar('excluir', { colecao: 'obras', id: o.id });
     dados.obras = dados.obras.filter((x) => x.id !== o.id);
     dados.fotos = dados.fotos.filter((f) => f.obra_id !== o.id);
+    dados.visitas = dados.visitas.filter((v) => v.obra_id !== o.id);
     guardarCache();
     location.hash = '';
     avisar('Obra excluída');
@@ -791,7 +819,7 @@ function renderObra(id) {
   $('obra-montador').textContent = montador.nome || '-';
   $('obra-comodos').textContent = o.comodos || '-';
   $('obra-contrato').textContent = o.data_contrato ? formatarData(o.data_contrato) : '-';
-  renderVisita(o);
+  renderVisitas(o);
   renderStatus(o);
   renderObservacoes(o);
 
@@ -854,41 +882,6 @@ function renderStatus(o) {
   const st = $('obra-status');
   st.textContent = o.status;
   st.dataset.status = o.status;
-}
-
-function renderVisita(o) {
-  $('obra-data').textContent = formatarData(o.data) + (o.visita ? ' · ' + o.visita : '');
-  $('visita-data').value = o.data || '';
-  const box = $('visita-opcoes');
-  box.innerHTML = '';
-  VISITAS.forEach((v) => box.appendChild(el('button', {
-    type: 'button', class: 'visita-opcao', 'aria-pressed': String(o.visita === v), texto: v,
-    onclick: () => mudarVisita(o.id, { visita: v })
-  })));
-}
-
-// Tipo ou data da visita: muda na tela na hora e salva em segundo plano; se falhar, volta ao anterior.
-async function mudarVisita(obraId, campos) {
-  const o = porId(dados.obras, obraId);
-  if (!o || Object.keys(campos).every((k) => o[k] === campos[k])) return;
-  const anterior = { visita: o.visita, data: o.data };
-  Object.assign(o, campos);
-  renderVisita(o);
-  atualizarPainel();
-  guardarCache();
-  avisar(campos.visita ? 'Visita: ' + campos.visita : 'Data da visita: ' + formatarData(campos.data));
-  try {
-    const nova = await enviar('atualizar', { colecao: 'obras', id: obraId, campos: campos });
-    if (Object.keys(campos).every((k) => o[k] === campos[k])) substituirObra(nova);
-    guardarCache();
-  } catch (err) {
-    Object.keys(campos).forEach((k) => { if (o[k] === campos[k]) o[k] = anterior[k]; });
-    guardarCache();
-    avisar('Não foi possível salvar a visita. ' + err.message);
-  } finally {
-    if (obraAtual === obraId) renderVisita(porId(dados.obras, obraId));
-    atualizarPainel();
-  }
 }
 
 // Troca a obra na lista local pela versão devolvida pelo servidor.
@@ -1186,6 +1179,306 @@ function fecharFoto() {
   $('visualizador-img').src = '';
 }
 
+// ---------- Calendário próprio ----------
+
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function isoDe(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dataDeIso(iso) {
+  const [a, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Date(a, m - 1, d);
+}
+function hojeIsoLocal() { return isoDe(new Date()); }
+
+// "Qua, 17/12/2026"
+function dataComSemana(iso) {
+  if (!iso) return '';
+  return DIAS_CURTOS[dataDeIso(iso).getDay()] + ', ' + formatarData(iso);
+}
+
+// Abre o calendário e devolve a data escolhida (aaaa-mm-dd), '' se limpou, ou null se cancelou.
+function escolherData(atual, titulo, podeLimpar) {
+  return new Promise((resolver) => {
+    const caixa = $('calendario');
+    const sel = atual || '';
+    let mes = sel ? dataDeIso(sel) : new Date();
+    mes = new Date(mes.getFullYear(), mes.getMonth(), 1);
+    $('calendario-titulo').textContent = titulo || 'Escolha a data';
+    $('cal-limpar').hidden = !podeLimpar;
+
+    const desenhar = () => {
+      $('cal-mes').textContent = MESES[mes.getMonth()] + ' ' + mes.getFullYear();
+      const grade = $('cal-dias');
+      grade.innerHTML = '';
+      const inicio = new Date(mes);
+      inicio.setDate(1 - mes.getDay());
+      const hoje = hojeIsoLocal();
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
+        const iso = isoDe(d);
+        grade.appendChild(el('button', {
+          type: 'button',
+          class: 'cal-dia' + (d.getMonth() !== mes.getMonth() ? ' cal-fora' : '') + (iso === hoje ? ' cal-hoje' : ''),
+          'aria-pressed': String(iso === sel),
+          'aria-label': dataComSemana(iso),
+          texto: String(d.getDate()),
+          onclick: () => fim(iso)
+        }));
+      }
+    };
+    const andar = (n) => { mes = new Date(mes.getFullYear(), mes.getMonth() + n, 1); desenhar(); };
+    const tecla = (e) => { if (e.key === 'Escape') fim(null); };
+    const fim = (v) => {
+      caixa.hidden = true;
+      $('cal-ant').onclick = $('cal-prox').onclick = $('cal-hoje').onclick = $('cal-limpar').onclick = $('cal-cancelar').onclick = caixa.onclick = null;
+      document.removeEventListener('keydown', tecla);
+      resolver(v);
+    };
+    $('cal-ant').onclick = () => andar(-1);
+    $('cal-prox').onclick = () => andar(1);
+    $('cal-hoje').onclick = () => fim(hojeIsoLocal());
+    $('cal-limpar').onclick = () => fim('');
+    $('cal-cancelar').onclick = () => fim(null);
+    caixa.onclick = (e) => { if (e.target === caixa) fim(null); };
+    document.addEventListener('keydown', tecla);
+    desenhar();
+    caixa.hidden = false;
+    const marcado = caixa.querySelector('.cal-dia[aria-pressed="true"]') || caixa.querySelector('.cal-hoje');
+    if (marcado) marcado.focus();
+  });
+}
+
+// Troca cada <input type="date"> por um botão que abre o calendário do site.
+// O valor continua no input (agora escondido), no formato aaaa-mm-dd.
+function prepararCamposData(raiz) {
+  raiz.querySelectorAll('input[type="date"]').forEach((input) => {
+    const rotulo = input.closest('label');
+    const titulo = rotulo ? rotulo.querySelector('span').textContent.replace(/\s*\*$/, '') : '';
+    input.type = 'hidden';
+    input.dataset.campoData = '';
+    const botao = el('button', { type: 'button', class: 'campo-data' });
+    input.botaoData = botao;
+    input.after(botao);
+    const mostrar = () => {
+      botao.textContent = input.value ? dataComSemana(input.value) : 'Escolher data';
+      botao.classList.toggle('campo-data-vazio', !input.value);
+    };
+    new MutationObserver(mostrar).observe(input, { attributes: true, attributeFilter: ['value'] });
+    mostrar();
+    botao.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const v = await escolherData(input.value, titulo, !input.required);
+      botao.focus();
+      if (v === null) return;
+      input.value = v;
+      botao.removeAttribute('aria-invalid');
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // Clicar no rótulo abre o calendário, como num campo comum.
+    if (rotulo) rotulo.addEventListener('click', (e) => { if (e.target === rotulo || e.target.tagName === 'SPAN') botao.click(); });
+  });
+}
+
+// Horários de 30 em 30 minutos, das 7h às 19h.
+function preencherHoras(select) {
+  select.appendChild(el('option', { value: '', texto: 'Sem horário' }));
+  for (let h = 7; h <= 19; h++) {
+    ['00', '30'].forEach((m) => {
+      if (h === 19 && m === '30') return;
+      const t = String(h).padStart(2, '0') + ':' + m;
+      select.appendChild(el('option', { value: t, texto: t }));
+    });
+  }
+}
+
+// ---------- Visitas ----------
+
+const ordemVisita = (a, b) => (a.data + (a.hora || '99:99')).localeCompare(b.data + (b.hora || '99:99'));
+
+function visitasDaObra(obraId) {
+  return dados.visitas.filter((v) => v.obra_id === obraId).sort(ordemVisita);
+}
+
+// Próxima visita (de hoje em diante) ou, se não houver, a última que já passou.
+function visitaDestaque(o) {
+  const vs = visitasDaObra(o.id);
+  const hoje = hojeIsoLocal();
+  return vs.find((v) => v.data >= hoje) || vs[vs.length - 1] || null;
+}
+
+function dataReferencia(o) {
+  const v = visitaDestaque(o);
+  return v ? v.data : o.data;
+}
+
+function renderVisitas(o) {
+  const vs = visitasDaObra(o.id);
+  const hoje = hojeIsoLocal();
+  const futuras = vs.filter((v) => v.data >= hoje);
+  const passadas = vs.filter((v) => v.data < hoje).reverse();
+  const prox = futuras[0];
+  $('obra-data').textContent = prox
+    ? dataComSemana(prox.data) + (prox.hora ? ' às ' + prox.hora : '') + ' · ' + prox.tipo
+    : 'Nenhuma agendada';
+
+  const item = (v, passada) => {
+    const d = dataDeIso(v.data);
+    const m = porId(dados.montadores, v.montador_id);
+    return el('li', { class: 'visita' + (passada ? ' visita-passada' : '') }, [
+      el('span', { class: 'visita-dia', 'aria-hidden': 'true' }, [
+        el('small', { texto: DIAS_CURTOS[d.getDay()] }),
+        el('b', { texto: String(d.getDate()).padStart(2, '0') }),
+        el('small', { texto: MESES[d.getMonth()].slice(0, 3) })
+      ]),
+      el('span', { class: 'visita-meio' }, [
+        el('span', { class: 'visita-tipo', texto: v.tipo }),
+        el('span', { class: 'visita-info', texto: [dataRelativa(v.data), v.hora, m ? m.nome : 'Sem montador'].filter(Boolean).join(' · ') }),
+        v.observacao ? el('span', { class: 'visita-obs', texto: v.observacao }) : null
+      ]),
+      el('span', { class: 'visita-acoes' }, [
+        el('button', { type: 'button', class: 'btn-icone', 'aria-label': 'Alterar visita', title: 'Alterar', onclick: () => abrirVisita(o.id, v.id) },
+          [iconeSvg('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4')]),
+        el('button', { type: 'button', class: 'btn-icone btn-icone-perigo', 'aria-label': 'Excluir visita', title: 'Excluir', onclick: () => excluirVisita(v.id) },
+          [iconeSvg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')])
+      ])
+    ]);
+  };
+
+  const ul = $('visitas-lista');
+  ul.innerHTML = '';
+  futuras.forEach((v) => ul.appendChild(item(v, false)));
+  if (!futuras.length) ul.appendChild(el('li', { class: 'visita-vazia', texto: 'Nenhuma visita agendada.' }));
+
+  const ant = $('visitas-anteriores');
+  ant.hidden = !passadas.length;
+  $('qtd-anteriores').textContent = passadas.length;
+  const ula = $('visitas-lista-ant');
+  ula.innerHTML = '';
+  passadas.forEach((v) => ula.appendChild(item(v, true)));
+}
+
+function iconeSvg(d) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', d);
+  svg.appendChild(p);
+  return svg;
+}
+
+// Janela de agendar ou alterar visita. Funciona no celular e no computador.
+function abrirVisita(obraId, visitaId) {
+  const f = $('form-visita');
+  const o = porId(dados.obras, obraId);
+  const v = visitaId ? porId(dados.visitas, visitaId) : null;
+  f.reset();
+  f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+  f.querySelector('.erro-form').textContent = '';
+  const mont = f.elements.montador_id;
+  mont.length = 1;
+  dados.montadores.slice().sort(porNome).forEach((m) => mont.appendChild(el('option', { value: m.id, texto: m.nome })));
+  f.dataset.obra = obraId;
+  f.dataset.editando = v ? v.id : '';
+  $('visita-titulo').textContent = v ? 'Alterar visita' : 'Agendar visita';
+  f.querySelector('button[type="submit"]').textContent = v ? 'Salvar alterações' : 'Agendar';
+  const base = v || { tipo: proximoTipo(obraId), data: '', hora: '', montador_id: o ? o.montador_id : '', observacao: '' };
+  f.elements.tipo.value = base.tipo;
+  f.elements.data.value = base.data;
+  f.elements.hora.value = base.hora;
+  f.elements.montador_id.value = base.montador_id;
+  f.elements.observacao.value = base.observacao;
+  marcarTipo();
+  $('dialogo-visita').hidden = false;
+}
+
+// Sugere o tipo seguinte ao da última visita da obra.
+function proximoTipo(obraId) {
+  const vs = visitasDaObra(obraId);
+  if (!vs.length) return VISITAS[0];
+  const i = VISITAS.indexOf(vs[vs.length - 1].tipo);
+  return VISITAS[Math.min(i + 1, VISITAS.length - 1)] || VISITAS[0];
+}
+
+function marcarTipo() {
+  const atual = $('form-visita').elements.tipo.value;
+  document.querySelectorAll('#visita-tipos button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === atual)));
+}
+
+function fecharVisita() {
+  $('dialogo-visita').hidden = true;
+}
+
+async function salvarVisita(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const erro = f.querySelector('.erro-form');
+  erro.textContent = '';
+  if (!validar(f)) { erro.textContent = 'Escolha o tipo e a data da visita.'; return; }
+  const campos = {};
+  ['tipo', 'data', 'hora', 'montador_id', 'observacao'].forEach((c) => { campos[c] = f.elements[c].value.trim(); });
+  const editando = f.dataset.editando;
+  const botao = f.querySelector('button[type="submit"]');
+  const texto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  try {
+    const novo = editando
+      ? await enviar('atualizar', { colecao: 'visitas', id: editando, campos: campos })
+      : await enviar('inserir', { colecao: 'visitas', item: Object.assign({ obra_id: f.dataset.obra }, campos) });
+    const v = normalizar({ visitas: [novo] }).visitas[0];
+    const i = dados.visitas.findIndex((x) => x.id === v.id);
+    if (i >= 0) dados.visitas[i] = v; else dados.visitas.push(v);
+    guardarCache();
+    fecharVisita();
+    avisar(editando ? 'Visita alterada' : 'Visita agendada');
+    if (obraAtual === f.dataset.obra) renderVisitas(porId(dados.obras, obraAtual));
+    atualizarPainel();
+  } catch (err) {
+    erro.textContent = 'Não foi possível salvar. ' + err.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = texto;
+  }
+}
+
+async function excluirVisita(id) {
+  const v = porId(dados.visitas, id);
+  if (!v) return;
+  const ok = await confirmar('Excluir visita?', v.tipo + ' de ' + dataComSemana(v.data) + ' sai da agenda da obra.');
+  if (!ok) return;
+  try {
+    await enviar('excluir', { colecao: 'visitas', id: id });
+    dados.visitas = dados.visitas.filter((x) => x.id !== id);
+    guardarCache();
+    avisar('Visita excluída');
+    if (obraAtual === v.obra_id) renderVisitas(porId(dados.obras, obraAtual));
+    atualizarPainel();
+  } catch (err) {
+    avisar('Não foi possível excluir. ' + err.message);
+  }
+}
+
+function configurarVisitas() {
+  const f = $('form-visita');
+  const tipos = $('visita-tipos');
+  VISITAS.forEach((t) => tipos.appendChild(el('button', {
+    type: 'button', 'data-tipo': t, 'aria-pressed': 'false', texto: t,
+    onclick: () => { f.elements.tipo.value = t; marcarTipo(); }
+  })));
+  preencherHoras(f.elements.hora);
+  f.addEventListener('submit', salvarVisita);
+  $('visita-cancelar').addEventListener('click', fecharVisita);
+  $('dialogo-visita').addEventListener('click', (e) => { if (e.target.id === 'dialogo-visita') fecharVisita(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('calendario').hidden && !$('dialogo-visita').hidden) fecharVisita(); });
+  $('btn-nova-visita').addEventListener('click', () => abrirVisita(obraAtual));
+  prepararCamposData(document);
+}
+
 // ---------- Navegação ----------
 
 // Rotas: "" lista | #ajustes | #obra/ID | #novo/(obra|cliente|montador)[/obra|/ajustes] | #editar/(cliente|montador)/ID
@@ -1221,6 +1514,7 @@ function fecharForm() {
 
 function rotear() {
   fecharFoto();
+  fecharVisita();
   if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
   if (r.tela === 'form' && !NO_COMPUTADOR.matches) { location.hash = ''; return; }
@@ -1264,6 +1558,7 @@ function iniciar() {
   $('btn-atualizar').addEventListener('click', (e) => { e.currentTarget.dataset.clicado = '1'; carregar(); });
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
+  configurarVisitas();
   configurarFotos();
   $('form-senha').addEventListener('submit', entrar);
   $('btn-sair').addEventListener('click', sair);
