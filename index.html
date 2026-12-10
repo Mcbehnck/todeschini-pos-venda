@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3efe6">
   <script>
-    // Aplica o tema salvo antes de desenhar a página, para não piscar.
-    if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro';
+    // Aplica o tema antes de desenhar a página, para não piscar.
+    // Sem escolha salva (ou "sistema"), segue o tema do celular/computador.
+    (function () {
+      var t = localStorage.getItem('tema');
+      var escuro = t === 'escuro' || ((!t || t === 'sistema') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (escuro) document.documentElement.dataset.tema = 'escuro';
+    })();
   </script>
   <title>Pós-venda | Todeschini</title>
   <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -14,7 +19,7 @@
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-title" content="Pós-venda">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <!-- Abertura: logo no centro, some sozinha (o CSS controla o tempo). -->
@@ -136,6 +141,7 @@
       <div class="cartao">
         <h3 class="rotulo">Tema</h3>
         <div class="tema-opcoes" id="tema-opcoes" role="group" aria-label="Tema">
+          <button type="button" data-tema="sistema">Sistema</button>
           <button type="button" data-tema="claro">Claro</button>
           <button type="button" data-tema="escuro">Escuro</button>
         </div>
@@ -248,7 +254,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="config.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

@@ -602,17 +602,27 @@ async function excluirFoto() {
 
 // ---------- Tema ----------
 
-function aplicarTema(tema) {
-  if (tema === 'escuro') document.documentElement.dataset.tema = 'escuro';
+const SISTEMA_ESCURO = window.matchMedia('(prefers-color-scheme: dark)');
+
+function temaEscolhido() {
+  const t = localStorage.getItem('tema');
+  return t === 'claro' || t === 'escuro' ? t : 'sistema';
+}
+
+// "sistema" segue o aparelho e muda junto quando o aparelho muda.
+function aplicarTema(escolha) {
+  localStorage.setItem('tema', escolha);
+  const escuro = escolha === 'escuro' || (escolha === 'sistema' && SISTEMA_ESCURO.matches);
+  if (escuro) document.documentElement.dataset.tema = 'escuro';
   else delete document.documentElement.dataset.tema;
-  localStorage.setItem('tema', tema);
-  document.querySelector('meta[name="theme-color"]').content = tema === 'escuro' ? '#1d1f22' : '#f3efe6';
-  document.querySelectorAll('#tema-opcoes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === tema)));
+  document.querySelector('meta[name="theme-color"]').content = escuro ? '#1d1f22' : '#f3efe6';
+  document.querySelectorAll('#tema-opcoes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === escolha)));
 }
 
 function configurarTema() {
   document.querySelectorAll('#tema-opcoes button').forEach((b) => b.addEventListener('click', () => aplicarTema(b.dataset.tema)));
-  aplicarTema(localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro');
+  SISTEMA_ESCURO.addEventListener('change', () => { if (temaEscolhido() === 'sistema') aplicarTema('sistema'); });
+  aplicarTema(temaEscolhido());
 }
 
 // ---------- Tela da obra ----------
