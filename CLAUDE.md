@@ -30,7 +30,7 @@
 - **Fotos:** Google Drive, em pastas `Cliente / Obra / Cômodo`; cada foto tem cômodo obrigatório. Comprimir no navegador antes do envio: lado maior 1600px, JPEG qualidade 0.7.
 - **Requisições:** POST para o Apps Script com `Content-Type: text/plain`, para evitar bloqueio de CORS.
 - **Projeto piloto:** manter tudo simples e evitar dependências externas.
-- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege.
+- **Interface (2026-12-10):** foco no celular; abas na parte de baixo; título da aba no topo à esquerda, em maiúsculas; quinas retas; paleta vermelho, cinza chumbo e off-white/bege; estados das obras com cores próprias (azul, laranja, vermelho, verde), fora da paleta.
 
 ## 4. Repositório
 - `mcbehnck/todeschini-pos-venda`

@@ -12,7 +12,16 @@
   --campo: #ffffff;
   --barra-fundo: var(--chumbo);
   --barra-ativa: var(--fundo);
+  /* Cores dos estados: fogem da paleta de propósito, para serem lidas de longe. */
+  --st-agendada: #2f6fb3;
+  --st-montagem: #c27c0e;
+  --st-pendencia: #c0392b;
+  --st-concluida: #2e8b57;
 }
+[data-status="Agendada"] { --cor-status: var(--st-agendada); }
+[data-status="Em montagem"] { --cor-status: var(--st-montagem); }
+[data-status="Pendência"] { --cor-status: var(--st-pendencia); }
+[data-status="Concluída"] { --cor-status: var(--st-concluida); }
 
 /* Tema escuro: chumbo no fundo, off-white no texto, mesmo vermelho de destaque. */
 :root[data-tema="escuro"] {
@@ -114,24 +123,11 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .item-info { font-size: .9rem; color: var(--chumbo); }
 .item-data { font-size: .75rem; color: var(--suave); margin-top: 2px; }
 
-/* Deslizar para excluir (provisório) */
-.item-deslizar { position: relative; overflow: hidden; }
-.item-deslizar .item-obra { position: relative; z-index: 1; background: var(--fundo); transition: transform .2s ease; touch-action: pan-y; }
-.item-excluir {
-  position: absolute; top: 0; right: 0; bottom: 0; width: 80px;
-  display: flex; align-items: center; justify-content: center;
-  border: 0; background: var(--vermelho); color: #fff; cursor: pointer;
-}
-.item-excluir:disabled { opacity: .6; }
-
 /* Estado da obra */
 .status {
   flex: none; font-size: .65rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
-  padding: 4px 7px; border: 1px solid var(--chumbo); color: var(--chumbo); background: transparent;
+  padding: 4px 7px; color: #fff; background: var(--cor-status, var(--suave));
 }
-.status[data-status="Em montagem"] { background: var(--chumbo); color: var(--fundo); }
-.status[data-status="Pendência"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
-.status[data-status="Concluída"] { background: var(--bege); border-color: var(--bege); color: var(--suave); }
 
 .vazio { text-align: center; color: var(--suave); padding: 24px 8px; }
 .contador { font-size: .8rem; color: var(--suave); }
@@ -193,10 +189,9 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .status-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .status-opcao {
   font: inherit; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  min-height: 44px; cursor: pointer; border: 1px solid var(--chumbo); background: transparent; color: var(--chumbo);
+  min-height: 44px; cursor: pointer; border: 2px solid var(--cor-status); background: transparent; color: var(--cor-status);
 }
-.status-opcao[aria-pressed="true"] { background: var(--chumbo); color: var(--fundo); }
-.status-opcao[data-status="Pendência"][aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+.status-opcao[aria-pressed="true"] { background: var(--cor-status); color: #fff; }
 .status-opcao:disabled { opacity: .6; cursor: default; }
 .status-opcao[aria-pressed="true"]:disabled { opacity: 1; }
 .obs-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -249,6 +244,18 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
   z-index: 40; background: var(--chumbo); color: var(--fundo); padding: 10px 16px;
   font-size: .9rem; max-width: calc(100% - 32px);
 }
+
+/* Excluir */
+.btn-largo { width: 100%; margin-top: 4px; }
+.btn-perigo-escuro { flex: none; margin-top: 16px; padding: 10px 20px; background: transparent; border-color: #e0574d; color: #e0574d; }
+.confirmacao {
+  position: fixed; inset: 0; z-index: 60; background: rgba(20, 21, 23, .6);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.confirmacao-caixa { width: 100%; max-width: 480px; background: var(--cartao); border-top: 4px solid var(--vermelho); padding: 18px; }
+.confirmacao-caixa h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.confirmacao-caixa p { margin: 0 0 16px; color: var(--suave); }
 
 /* Escolha de tema */
 .tema-opcoes { display: grid; grid-template-columns: 1fr 1fr; }

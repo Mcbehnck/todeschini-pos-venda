@@ -9,7 +9,7 @@
     if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro';
   </script>
   <title>Pós-venda | Montagens</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="topo">
@@ -109,6 +109,7 @@
         </form>
       </div>
 
+      <button type="button" id="btn-excluir-obra" class="btn btn-sec btn-perigo btn-largo">Excluir obra</button>
     </section>
 
     <!-- Ajustes -->
@@ -206,10 +207,22 @@
     <button type="button" class="fechar" id="fechar-visualizador" aria-label="Fechar">&times;</button>
     <img id="visualizador-img" alt="">
     <p id="visualizador-legenda"></p>
+    <button type="button" id="btn-excluir-foto" class="btn btn-perigo-escuro">Excluir foto</button>
+  </div>
+
+  <div id="confirmacao" class="confirmacao" role="alertdialog" aria-modal="true" aria-labelledby="confirmacao-titulo" hidden>
+    <div class="confirmacao-caixa">
+      <h2 id="confirmacao-titulo"></h2>
+      <p id="confirmacao-texto"></p>
+      <div class="acoes">
+        <button type="button" id="confirmacao-nao" class="btn btn-sec">Cancelar</button>
+        <button type="button" id="confirmacao-sim" class="btn">Excluir</button>
+      </div>
+    </div>
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="config.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
