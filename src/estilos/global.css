@@ -402,6 +402,17 @@ html[data-tema='escuro'] .etiqueta.fase-montagem { color: #c49be0; }
 .cal-dia.hoje { box-shadow: inset 0 0 0 2px var(--vermelho); font-weight: 800; }
 .cal-dia.escolhido { background: var(--vermelho); color: #fff; font-weight: 800; }
 .cal-hoje { align-self: center; }
+.horario { display: flex; flex-direction: column; gap: 14px; }
+.hor-grupo { display: flex; flex-direction: column; gap: 6px; }
+.hor-periodo { font-size: .75rem; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+.hor-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hor-item { position: relative; height: 44px; border-radius: var(--r-botao); background: var(--bege); font-weight: 600; font-variant-numeric: tabular-nums; transition: background var(--t); }
+@media (hover: hover) { .hor-item:hover { background: color-mix(in srgb, var(--bege) 80%, var(--texto)); } }
+.hor-item.escolhido { background: var(--vermelho); color: #fff; font-weight: 800; }
+.hor-item.ocupado::after, .hor-ponto { content: ''; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-montagem); }
+.hor-item.escolhido.ocupado::after { background: #fff; }
+.hor-legenda { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--suave); }
+.hor-ponto { position: static; display: inline-block; }
 
 /* ===== Agenda ===== */
 .agenda { display: flex; flex-direction: column; gap: 12px; }

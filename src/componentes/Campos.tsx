@@ -1,10 +1,11 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { DataISO, Hora, Id, Visita } from '../dados/tipos';
 import { HORARIOS } from '../regras/datas';
 import { disponibilidade } from '../regras/disponibilidade';
 import { NOME_VISITA } from '../regras/visitas';
 import { useDados } from '../estado/Dados';
 import { Icone } from './Icone';
+import { Modal } from './Modal';
 
 export function Rotulo({ texto, children, dica, className = '' }: { texto: string; children: ReactNode; dica?: ReactNode; className?: string }) {
   return (
@@ -20,12 +21,55 @@ export function Texto({ valor, aoMudar, mascara, ...resto }: { valor: string; ao
   return <input className="campo" value={valor} onChange={(e) => aoMudar(mascara ? mascara(e.target.value) : e.target.value)} {...resto} />;
 }
 
-export function CampoHora({ valor, aoMudar }: { valor: Hora; aoMudar: (h: Hora) => void }) {
+const PERIODOS: { nome: string; de: number; ate: number }[] = [
+  { nome: 'Manhã', de: 0, ate: 12 },
+  { nome: 'Tarde', de: 12, ate: 18 },
+  { nome: 'Noite', de: 18, ate: 24 },
+];
+
+/** Horário próprio do app (nunca o seletor do aparelho): lista de 30 em 30 min numa janela, como o calendário. */
+export function CampoHora({ valor, aoMudar, rotulo = 'Hora', data, montador, ignorarVisita }: { valor: Hora; aoMudar: (h: Hora) => void; rotulo?: string; data?: DataISO | null; montador?: Id | null; ignorarVisita?: Id }) {
+  const [aberto, setAberto] = useState(false);
+  const { visitas } = useDados();
   const opcoes = HORARIOS.includes(valor) || !valor ? HORARIOS : [...HORARIOS, valor].sort();
+  const ocupadas = new Set(data && montador ? disponibilidade(visitas, montador, data, null, ignorarVisita).noDia.map((v) => v.hora) : []);
+  const grupos = PERIODOS.map((p) => ({ ...p, horas: opcoes.filter((h) => { const n = Number(h.slice(0, 2)); return n >= p.de && n < p.ate; }) })).filter((g) => g.horas.length > 0);
   return (
-    <select className="campo" value={valor} onChange={(e) => aoMudar(e.target.value)}>
-      {opcoes.map((h) => <option key={h} value={h}>{h}</option>)}
-    </select>
+    <>
+      <button type="button" className={`campo campo-botao ${valor ? '' : 'vazio-campo'}`} onClick={() => setAberto(true)} aria-label={`${rotulo}: ${valor || 'sem horário'}`}>
+        <span>{valor || 'Escolher hora'}</span>
+        <Icone nome="relogio" tamanho={18} />
+      </button>
+      {aberto && (
+        <Modal titulo={rotulo} largura="estreita" aoFechar={() => setAberto(false)}>
+          <div className="horario">
+            {grupos.map((g) => (
+              <div key={g.nome} className="hor-grupo" role="group" aria-label={g.nome}>
+                <span className="hor-periodo">{g.nome}</span>
+                <div className="hor-grade">
+                  {g.horas.map((h) => {
+                    const classes = ['hor-item'];
+                    if (h === valor) classes.push('escolhido');
+                    if (ocupadas.has(h)) classes.push('ocupado');
+                    return (
+                      <button
+                        type="button" key={h} className={classes.join(' ')} aria-pressed={h === valor}
+                        aria-label={ocupadas.has(h) ? `${h}, montador já tem visita` : h}
+                        data-foco-inicial={h === valor ? true : undefined}
+                        onClick={() => { aoMudar(h); setAberto(false); }}
+                      >
+                        {h}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            {ocupadas.size > 0 && <span className="hor-legenda"><i className="hor-ponto" aria-hidden="true" /> Montador já tem visita neste horário</span>}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 

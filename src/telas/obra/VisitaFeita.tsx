@@ -65,7 +65,7 @@ export function VisitaFeita({ visita, obra, aoFechar }: { visita: Visita; obra: 
         <p className="destaque">{NOME_VISITA[visita.tipo]}</p>
         <div className="form-linha">
           <Rotulo texto="Data"><CampoData rotulo="Data da visita" valor={data} aoMudar={setData} /></Rotulo>
-          <Rotulo texto="Hora"><CampoHora valor={hora} aoMudar={setHora} /></Rotulo>
+          <Rotulo texto="Hora"><CampoHora rotulo="Hora da visita" valor={hora} aoMudar={setHora} /></Rotulo>
         </div>
 
         <fieldset className="grupo">
@@ -106,7 +106,7 @@ export function VisitaFeita({ visita, obra, aoFechar }: { visita: Visita; obra: 
               </Rotulo>
               <div className="form-linha">
                 <Rotulo texto="Data"><CampoData rotulo="Data da próxima visita" valor={prox.data} aoMudar={(d) => setProx({ ...prox, data: d })} /></Rotulo>
-                <Rotulo texto="Hora"><CampoHora valor={prox.hora} aoMudar={(h) => setProx({ ...prox, hora: h })} /></Rotulo>
+                <Rotulo texto="Hora"><CampoHora rotulo="Hora da próxima visita" valor={prox.hora} aoMudar={(h) => setProx({ ...prox, hora: h })} data={prox.data} montador={prox.montador} /></Rotulo>
               </div>
               <Rotulo texto="Montador">
                 <CampoMontador valor={prox.montador} aoMudar={(m) => setProx({ ...prox, montador: m })} data={prox.data} hora={prox.hora} />
