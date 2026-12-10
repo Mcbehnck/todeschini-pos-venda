@@ -17,7 +17,8 @@
 - Ler só os trechos de arquivo necessários.
 
 ## 3. Estrutura técnica
-- **Frontend:** HTML, CSS e JS puro, sem frameworks, hospedado no GitHub Pages.
+- **Frontend:** na v1.0, HTML, CSS e JS puro, sem frameworks. Na v2 (2026-12-10), a stack segue o prompt da nova interface (React + TypeScript com Vite); no Vite, `base: '/todeschini-pos-venda/'`.
+- **Publicação (2026-12-10):** GitHub Pages pelo workflow `.github/workflows/pages.yml` a cada push no `main`. Com `package.json`, roda `npm run build` e publica `dist/`; sem ele, publica a raiz. Em Settings > Pages, a origem é GitHub Actions.
 - **v2 em construção (2026-12-10):** o código da v1.0 saiu do repositório (fica no histórico, commit `e707ac0`, e no backup do Mateus). O repositório tem só `README.md`, `CLAUDE.md`, `index.html` provisório e `marca/` (logo e ícone do coração em SVG e PNG). Primeiro vem a nova interface, depois o novo sistema de dados. As regras de back-end, dados e fotos abaixo descrevem a v1.0 e valem até serem revistas.
 - **Mobile-first**, pensado para uso no celular dos montadores.
 - **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
@@ -52,4 +53,5 @@
 | 2026-12-10 | Campos novos da obra; cadastro de clientes e montadores em Ajustes |
 | 2026-12-10 | Painel de visitas na obra, calendário próprio, status automático e pendências |
 | 2026-12-10 | Repositório limpo para a v2; código da v1.0 removido |
+| 2026-12-10 | Publicação pelo GitHub Actions; v2 com React + TypeScript (Vite) |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |
