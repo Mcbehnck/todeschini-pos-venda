@@ -7,9 +7,8 @@ import { normalizar } from '../estado/consultas';
 import { ir } from '../estado/uteis';
 import { Modal } from '../componentes/Modal';
 import { CampoData } from '../componentes/Calendario';
-import { CampoHora, CampoMontador, Rotulo, Texto } from '../componentes/Campos';
+import { CampoHora, CampoTipoVisita, CampoMontador, Rotulo, Texto } from '../componentes/Campos';
 import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from '../regras/mascaras';
-import { NOME_VISITA, SEQUENCIA_VISITAS } from '../regras/visitas';
 
 type Endereco = Pick<Cliente, 'cep' | 'rua_numero' | 'complemento' | 'bairro' | 'cidade'>;
 const enderecoVazio: Endereco = { cep: '', rua_numero: '', complemento: '', bairro: '', cidade: '' };
@@ -154,9 +153,7 @@ export function NovaObra({ aoFechar }: { aoFechar: () => void }) {
           <legend>Primeira visita</legend>
           <div className="form-grade">
             <Rotulo texto="Tipo" className="largo2">
-              <select className="campo" value={visita.tipo} onChange={(e) => setVisita({ ...visita, tipo: e.target.value as TipoVisita })}>
-                {SEQUENCIA_VISITAS.map((t) => <option key={t} value={t}>{NOME_VISITA[t]}</option>)}
-              </select>
+              <CampoTipoVisita valor={visita.tipo} aoMudar={(t) => setVisita({ ...visita, tipo: t })} />
             </Rotulo>
             <Rotulo texto="Data"><CampoData rotulo="Data da primeira visita" valor={visita.data} aoMudar={(d) => setVisita({ ...visita, data: d })} /></Rotulo>
             <Rotulo texto="Hora"><CampoHora rotulo="Hora da primeira visita" valor={visita.hora} aoMudar={(h) => setVisita({ ...visita, hora: h })} data={visita.data} montador={visita.montador} /></Rotulo>

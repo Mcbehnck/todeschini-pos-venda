@@ -391,6 +391,25 @@ html[data-tema='escuro'] .etiqueta.fase-montagem { color: #c49be0; }
 .escolha-lista button.ativo { background: color-mix(in srgb, var(--vermelho) 12%, transparent); box-shadow: inset 3px 0 0 var(--vermelho); }
 .escolha-lista .suave { font-size: .85rem; }
 
+/* ===== Escolha (lista própria) ===== */
+.escolha-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escolha { display: flex; flex-direction: column; gap: 10px; }
+.escolha-opcoes { display: flex; flex-direction: column; gap: 6px; }
+.escolha-opcao { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: var(--r-botao); background: var(--bege); text-align: left; transition: background var(--t); }
+@media (hover: hover) { .escolha-opcao:hover { background: color-mix(in srgb, var(--bege) 80%, var(--texto)); } }
+.escolha-opcao.escolhido { background: var(--vermelho); color: #fff; }
+.escolha-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.escolha-titulo { font-weight: 600; }
+.escolha-detalhe { font-size: .85rem; color: var(--suave); }
+.escolha-detalhe.ocupado { color: var(--st-pendencia); }
+.escolha-detalhe.atencao { color: var(--st-montagem); }
+html[data-tema='escuro'] .escolha-detalhe.atencao { color: #f0b54a; }
+html[data-tema='escuro'] .escolha-detalhe.ocupado { color: #ec7b70; }
+.escolha-detalhe.livre { color: var(--st-concluida); }
+html[data-tema='escuro'] .escolha-detalhe.livre { color: #6fcf97; }
+html .escolha-opcao.escolhido .escolha-detalhe { color: rgba(255, 255, 255, .88); }
+.escolha-nada { padding: 12px; color: var(--suave); text-align: center; }
+
 /* ===== Calendário ===== */
 .calendario { display: flex; flex-direction: column; gap: 10px; }
 .cal-topo { display: flex; align-items: center; justify-content: space-between; }

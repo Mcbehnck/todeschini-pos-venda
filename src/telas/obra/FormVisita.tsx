@@ -3,9 +3,10 @@ import type { DataISO, Id, Obra, TipoVisita, Visita } from '../../dados/tipos';
 import { criarId, useDados, type Operacao } from '../../estado/Dados';
 import { nomeCliente } from '../../estado/consultas';
 import { Modal } from '../../componentes/Modal';
+import { CampoEscolha } from '../../componentes/Escolha';
 import { CampoData } from '../../componentes/Calendario';
-import { CampoHora, CampoMontador, Rotulo } from '../../componentes/Campos';
-import { NOME_VISITA, SEQUENCIA_VISITAS, ordenarVisitas, proximoTipo } from '../../regras/visitas';
+import { CampoHora, CampoTipoVisita, CampoMontador, Rotulo } from '../../componentes/Campos';
+import { ordenarVisitas, proximoTipo } from '../../regras/visitas';
 import { useAvisar } from '../../estado/Avisos';
 
 interface Props {
@@ -61,19 +62,17 @@ export function FormVisita({ obra, visita, inicial, aoFechar }: Props) {
       <div className="form">
         {!obra && !visita && (
           <Rotulo texto="Obra">
-            <select className="campo" value={obraId} onChange={(e) => escolherObra(e.target.value)} data-foco-inicial>
-              <option value="">Escolher obra</option>
-              {[...obras].sort((a, b) => nomeCliente(clientes, a.cliente_id).localeCompare(nomeCliente(clientes, b.cliente_id))).map((o) => (
-                <option key={o.id} value={o.id}>{nomeCliente(clientes, o.cliente_id)} · {o.bairro}, {o.cidade}</option>
-              ))}
-            </select>
+            <CampoEscolha
+              rotulo="Obra" valor={obraId || null} aoMudar={(id) => id && escolherObra(id)} busca focoInicial
+              opcoes={[...obras].sort((x, y) => nomeCliente(clientes, x.cliente_id).localeCompare(nomeCliente(clientes, y.cliente_id))).map((o) => ({
+                valor: o.id, titulo: nomeCliente(clientes, o.cliente_id), detalhe: `${o.bairro}, ${o.cidade}`, termos: `${o.bairro} ${o.cidade} ${o.rua_numero}`,
+              }))}
+            />
           </Rotulo>
         )}
         {obraAtual && !obra && visita && <p className="suave">{nomeCliente(clientes, obraAtual.cliente_id)}</p>}
         <Rotulo texto="Tipo">
-          <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoVisita)}>
-            {SEQUENCIA_VISITAS.map((t) => <option key={t} value={t}>{NOME_VISITA[t]}</option>)}
-          </select>
+          <CampoTipoVisita valor={tipo} aoMudar={(t) => setTipo(t)} />
         </Rotulo>
         <div className="form-linha">
           <Rotulo texto="Data"><CampoData rotulo="Data da visita" valor={data} aoMudar={setData} /></Rotulo>

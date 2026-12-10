@@ -25,6 +25,7 @@ const CAMINHOS: Record<string, string> = {
   quadro: 'M3 4h5v16H3zM10 4h5v11h-5zM17 4h4v14h-4z',
   cartoes: 'M4 4h16v7H4zM4 13h16v7H4z',
   ordenar: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4',
+  abaixo: 'M6 9l6 6 6-6',
   recarregar: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
 };
 

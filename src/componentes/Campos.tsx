@@ -1,11 +1,13 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import type { DataISO, Hora, Id, Visita } from '../dados/tipos';
+import type { DataISO, Hora, Id, TipoVisita, Visita } from '../dados/tipos';
 import { HORARIOS } from '../regras/datas';
 import { disponibilidade } from '../regras/disponibilidade';
-import { NOME_VISITA } from '../regras/visitas';
+import { NOME_VISITA, SEQUENCIA_VISITAS } from '../regras/visitas';
 import { useDados } from '../estado/Dados';
 import { Icone } from './Icone';
 import { Modal } from './Modal';
+import { CampoEscolha } from './Escolha';
+import type { Disponibilidade } from '../regras/disponibilidade';
 
 export function Rotulo({ texto, children, dica, className = '' }: { texto: string; children: ReactNode; dica?: ReactNode; className?: string }) {
   return (
@@ -80,10 +82,10 @@ export function CampoMontador({ valor, aoMudar, data, hora, ignorarVisita, semAv
   const nomeObra = (v: Visita) => clientes.find((c) => c.id === obras.find((o) => o.id === v.obra_id)?.cliente_id)?.nome ?? 'Obra';
   return (
     <>
-      <select className="campo" value={valor ?? ''} onChange={(e) => aoMudar(e.target.value || null)}>
-        <option value="">Sem montador</option>
-        {montadores.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-      </select>
+      <CampoEscolha
+        rotulo="Montador" valor={valor} aoMudar={aoMudar} vazio="Sem montador"
+        opcoes={montadores.map((m) => ({ valor: m.id, titulo: m.nome, detalhe: data ? <DispMontador visitas={disponibilidade(visitas, m.id, data, hora ?? null, ignorarVisita)} /> : undefined }))}
+      />
       {!semAviso && disp && valor && (
         disp.noHorario.length > 0 ? (
           <span className="disp ocupado"><Icone nome="alerta" tamanho={16} /> Já tem visita neste horário: {nomeObra(disp.noHorario[0])}.</span>
@@ -94,5 +96,21 @@ export function CampoMontador({ valor, aoMudar, data, hora, ignorarVisita, semAv
         )
       )}
     </>
+  );
+}
+
+function DispMontador({ visitas: d }: { visitas: Disponibilidade }) {
+  if (d.noHorario.length > 0) return <span className="escolha-detalhe ocupado">Já tem visita neste horário</span>;
+  if (d.noDia.length > 0) return <span className="escolha-detalhe atencao">Neste dia: {d.noDia.map((v) => v.hora).join(', ')}</span>;
+  return <span className="escolha-detalhe livre">Livre neste dia</span>;
+}
+
+/** Tipo de visita, na ordem do processo. */
+export function CampoTipoVisita({ valor, aoMudar }: { valor: TipoVisita; aoMudar: (t: TipoVisita) => void }) {
+  return (
+    <CampoEscolha
+      rotulo="Tipo de visita" valor={valor} aoMudar={(t) => t && aoMudar(t)}
+      opcoes={SEQUENCIA_VISITAS.map((t, i) => ({ valor: t, titulo: NOME_VISITA[t], detalhe: `Etapa ${i + 1} de ${SEQUENCIA_VISITAS.length}` }))}
+    />
   );
 }
