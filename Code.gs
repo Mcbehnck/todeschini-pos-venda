@@ -131,7 +131,7 @@ function enviarFoto(d) {
   const nome = comodo + ' ' + Utilities.formatDate(agora, fuso, 'yyyy-MM-dd HH-mm-ss') + ' ' +
     Math.random().toString(36).slice(2, 5) + '.jpg';
   const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', limparNome(nome));
-  const arquivo = subpasta(pastaDaObra(cliente, obra), limparNome(comodo)).createFile(blob);
+  const arquivo = pastaDoComodo(cliente, obra, comodo).createFile(blob);
   const legenda = texto(d.legenda);
   if (legenda) arquivo.setDescription(legenda);
   try {
@@ -173,10 +173,30 @@ function arquivoDados() {
   return arq;
 }
 
+/**
+ * Lê o obras.json. Uma cópia fica no cache do script por até 10 min, o que
+ * evita abrir o arquivo no Drive a cada chamada. Toda gravação atualiza a cópia.
+ * Se editar o obras.json à mão, rode limparCache() para o site ver na hora.
+ */
 function lerDados() {
-  const txt = arquivoDados().getBlob().getDataAsString('UTF-8');
-  const dados = Object.assign(vazio(), txt.trim() ? JSON.parse(txt) : {});
-  return dados;
+  let txt = CacheService.getScriptCache().get(CHAVE_CACHE);
+  if (txt === null) {
+    txt = arquivoDados().getBlob().getDataAsString('UTF-8');
+    guardarNoCache(txt);
+  }
+  return Object.assign(vazio(), txt.trim() ? JSON.parse(txt) : {});
+}
+
+const CHAVE_CACHE = 'obras_json';
+
+function guardarNoCache(txt) {
+  // O cache aceita até 100 KB por item; acima disso, lê sempre do Drive.
+  if (txt.length < 95000) CacheService.getScriptCache().put(CHAVE_CACHE, txt, 600);
+  else CacheService.getScriptCache().remove(CHAVE_CACHE);
+}
+
+function limparCache() {
+  CacheService.getScriptCache().remove(CHAVE_CACHE);
 }
 
 /** Lê, aplica a mudança e grava, com trava para dois envios não se atropelarem. */
@@ -186,7 +206,9 @@ function alterarDados(mudanca) {
   try {
     const dados = lerDados();
     const resultado = mudanca(dados);
-    arquivoDados().setContent(JSON.stringify(dados, null, 1));
+    const txt = JSON.stringify(dados, null, 1);
+    arquivoDados().setContent(txt);
+    guardarNoCache(txt);
     return resultado;
   } finally {
     trava.releaseLock();
@@ -255,6 +277,19 @@ function limparNome(t) {
 function pastaDaObra(cliente, obra) {
   const pastaCliente = subpasta(pastaRaiz(), limparNome(cliente.nome + ' (' + cliente.id + ')'));
   return subpasta(pastaCliente, limparNome(obra.id + (obra.data ? ' - ' + obra.data : '')));
+}
+
+/** Pasta do cômodo, com o id guardado em cache por 6 h para não procurar pasta por pasta. */
+function pastaDoComodo(cliente, obra, comodo) {
+  const cache = CacheService.getScriptCache();
+  const chave = 'pasta_' + Utilities.base64EncodeWebSafe(cliente.id + '/' + obra.id + '/' + comodo);
+  const id = cache.get(chave);
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (err) { /* pasta apagada: procura de novo */ }
+  }
+  const pasta = subpasta(pastaDaObra(cliente, obra), limparNome(comodo));
+  cache.put(chave, pasta.getId(), 21600);
+  return pasta;
 }
 
 // ---------- Acesso ----------

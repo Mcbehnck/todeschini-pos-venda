@@ -118,6 +118,7 @@ O `obras.json` tem quatro listas: `clientes`, `montadores`, `obras` e `fotos`.
 - `status` aceita: Agendada, Em montagem, Pendência, Concluída.
 - Cada observação nova entra numa linha de `observacao`, no formato `[dd/mm/aaaa hh:mm] texto`.
 - O Drive guarda versões anteriores do `obras.json` (botão direito > **Gerenciar versões**), o que serve de cópia de segurança.
+- O app guarda uma cópia dos dados no celular e abre com ela na hora, atualizando em segundo plano. O script guarda o `obras.json` em cache por até 10 min; se editar o arquivo à mão no Drive, rode `limparCache` no Apps Script.
 - O `Code.gs` só lê e grava o `obras.json` e as fotos. Campos novos no site não exigem mudar o script.
 
 ## Migrar da planilha antiga
