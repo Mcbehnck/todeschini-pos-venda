@@ -466,7 +466,6 @@ function obrasFiltradas() {
 }
 
 function renderLista() {
-  itemAberto = null;
   const ul = $('lista-obras');
   ul.innerHTML = '';
   const obras = obrasFiltradas();
@@ -497,85 +496,81 @@ function renderLista() {
       ]),
       el('span', { class: 'status', 'data-status': o.status, texto: o.status })
     ]);
-    const lixo = el('button', {
-      type: 'button', class: 'item-excluir', 'aria-label': 'Excluir obra', tabindex: '-1',
-      onclick: () => excluirObra(o.id, lixo)
-    });
-    lixo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
-    const li = el('li', { class: 'item-deslizar' }, [lixo, botao]);
-    configurarDeslize(li, botao);
-    ul.appendChild(li);
+    ul.appendChild(el('li', {}, [botao]));
   });
 
   $('contador').textContent = obras.length + (obras.length === 1 ? ' obra' : ' obras');
   $('lista-vazia').hidden = obras.length > 0;
 }
 
-// ---------- Excluir obra deslizando (provisório) ----------
+// ---------- Excluir ----------
 
-const LARGURA_LIXO = 80;
-let itemAberto = null;
-
-function fecharItemAberto() {
-  if (!itemAberto) return;
-  itemAberto.botao.style.transform = '';
-  itemAberto.li.classList.remove('aberto');
-  itemAberto = null;
-}
-
-// Arrastar a obra para a esquerda mostra o lixo; tocar no lixo exclui.
-function configurarDeslize(li, botao) {
-  let x0 = 0, y0 = 0, dx = 0, base = 0, modo = '';
-  li.addEventListener('touchstart', (e) => {
-    const t = e.touches[0];
-    x0 = t.clientX; y0 = t.clientY; dx = 0; modo = '';
-    base = itemAberto && itemAberto.li === li ? -LARGURA_LIXO : 0;
-    if (itemAberto && itemAberto.li !== li) fecharItemAberto();
-  }, { passive: true });
-  li.addEventListener('touchmove', (e) => {
-    const t = e.touches[0];
-    const mx = t.clientX - x0, my = t.clientY - y0;
-    if (!modo && (Math.abs(mx) > 8 || Math.abs(my) > 8)) modo = Math.abs(mx) > Math.abs(my) ? 'h' : 'v';
-    if (modo !== 'h') return;
-    e.preventDefault();
-    dx = mx;
-    const pos = Math.max(-LARGURA_LIXO - 20, Math.min(0, base + dx));
-    botao.style.transition = 'none';
-    botao.style.transform = 'translateX(' + pos + 'px)';
-  }, { passive: false });
-  li.addEventListener('touchend', () => {
-    if (modo !== 'h') return;
-    botao.style.transition = '';
-    if (base + dx < -LARGURA_LIXO / 2) {
-      botao.style.transform = 'translateX(' + -LARGURA_LIXO + 'px)';
-      li.classList.add('aberto');
-      itemAberto = { li: li, botao: botao };
-    } else {
-      if (itemAberto && itemAberto.li === li) itemAberto = null;
-      botao.style.transform = '';
-      li.classList.remove('aberto');
-    }
+// Caixa de confirmação própria; devolve true se a pessoa tocar em "Excluir".
+function confirmar(titulo, texto) {
+  return new Promise((resolver) => {
+    const caixa = $('confirmacao');
+    $('confirmacao-titulo').textContent = titulo;
+    $('confirmacao-texto').textContent = texto;
+    caixa.hidden = false;
+    const fim = (sim) => {
+      caixa.hidden = true;
+      $('confirmacao-sim').onclick = $('confirmacao-nao').onclick = caixa.onclick = null;
+      resolver(sim);
+    };
+    $('confirmacao-sim').onclick = () => fim(true);
+    $('confirmacao-nao').onclick = () => fim(false);
+    caixa.onclick = (e) => { if (e.target === caixa) fim(false); };
+    $('confirmacao-nao').focus();
   });
-  // Com o lixo à mostra, tocar na obra só fecha.
-  botao.addEventListener('click', (e) => {
-    if (li.classList.contains('aberto')) { e.stopImmediatePropagation(); fecharItemAberto(); }
-  }, true);
 }
 
-async function excluirObra(obraId, lixo) {
-  if (lixo.disabled) return;
-  lixo.disabled = true;
+async function excluirObra() {
+  const o = porId(dados.obras, obraAtual);
+  if (!o) return;
+  const c = porId(dados.clientes, o.cliente_id) || {};
+  const qtd = dados.fotos.filter((f) => f.obra_id === o.id).length;
+  const ok = await confirmar('Excluir obra?',
+    'A obra de ' + (c.nome || 'cliente sem nome') + ' de ' + formatarData(o.data) +
+    (qtd ? ' e ' + qtd + (qtd > 1 ? ' fotos' : ' foto') + ' saem' : ' sai') + ' do app. Isso não pode ser desfeito aqui.');
+  if (!ok) return;
+  const botao = $('btn-excluir-obra');
+  botao.disabled = true;
+  botao.textContent = 'Excluindo...';
   try {
-    await enviar('excluir', { colecao: 'obras', id: obraId });
-    dados.obras = dados.obras.filter((o) => o.id !== obraId);
-    dados.fotos = dados.fotos.filter((f) => f.obra_id !== obraId);
-    itemAberto = null;
+    await enviar('excluir', { colecao: 'obras', id: o.id });
+    dados.obras = dados.obras.filter((x) => x.id !== o.id);
+    dados.fotos = dados.fotos.filter((f) => f.obra_id !== o.id);
     guardarCache();
-    renderLista();
+    location.hash = '';
     avisar('Obra excluída');
   } catch (err) {
-    lixo.disabled = false;
     avisar('Não foi possível excluir. ' + err.message);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Excluir obra';
+  }
+}
+
+async function excluirFoto() {
+  const f = fotoAberta;
+  if (!f) return;
+  const ok = await confirmar('Excluir foto?', 'A foto sai da obra. Isso não pode ser desfeito aqui.');
+  if (!ok) return;
+  const botao = $('btn-excluir-foto');
+  botao.disabled = true;
+  botao.textContent = 'Excluindo...';
+  try {
+    await enviar('excluir', { colecao: 'fotos', id: f.id });
+    dados.fotos = dados.fotos.filter((x) => x.id !== f.id);
+    guardarCache();
+    fecharFoto();
+    renderGaleria();
+    avisar('Foto excluída');
+  } catch (err) {
+    avisar('Não foi possível excluir. ' + err.message);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Excluir foto';
   }
 }
 
@@ -950,7 +945,10 @@ function configurarFotos() {
   });
 }
 
+let fotoAberta = null;
+
 function abrirFoto(f) {
+  fotoAberta = f;
   $('visualizador-img').src = urlImagem(f.url_drive, 1600);
   $('visualizador-img').alt = f.legenda || '';
   const quando = f.data_hora ? formatarData(f.data_hora) + ' ' + String(f.data_hora).slice(11, 16) : '';
@@ -959,6 +957,7 @@ function abrirFoto(f) {
 }
 
 function fecharFoto() {
+  fotoAberta = null;
   $('visualizador').hidden = true;
   $('visualizador-img').src = '';
 }
@@ -1005,6 +1004,8 @@ function iniciar() {
   $('selo-demo').hidden = !modoDemo();
   configurarFiltros();
   configurarTema();
+  $('btn-excluir-obra').addEventListener('click', excluirObra);
+  $('btn-excluir-foto').addEventListener('click', excluirFoto);
   $('btn-atualizar').addEventListener('click', (e) => { e.currentTarget.dataset.clicado = '1'; carregar(); });
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
