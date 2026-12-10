@@ -495,7 +495,6 @@ html[data-tema='escuro'] .livres, html[data-tema='escuro'] .selo-livre { color: 
 .gs-dia.hoje, .gs-dia.hoje > span, .gs-dia.hoje strong { color: var(--vermelho); }
 .gs-nome { padding: 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; left: 0; z-index: 1; background: var(--cartao); }
 .gs-celula { display: flex; flex-direction: column; gap: 5px; padding: 6px; min-height: 96px; }
-.gs-celula.hoje { background: color-mix(in srgb, var(--vermelho) 4%, transparent); }
 .gs-celula .item-visita { position: relative; overflow: hidden; flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 8px; min-height: 0; border-left-width: 3px; }
 .gs-celula .iv-hora { font-size: .8rem; }
 .gs-celula .iv-texto { width: 100%; font-size: .8rem; line-height: 1.3; }
