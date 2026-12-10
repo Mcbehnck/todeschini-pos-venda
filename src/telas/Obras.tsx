@@ -6,31 +6,23 @@ import { useComputador, useLocal } from '../estado/uteis';
 import { chaveTempo, dataRelativa, diferencaDias, hoje } from '../regras/datas';
 import { NOME_STATUS, ORDEM_STATUS } from '../regras/status';
 import { NOME_VISITA, proximaVisita } from '../regras/visitas';
-import { Icone, type NomeIcone } from '../componentes/Icone';
+import { Icone } from '../componentes/Icone';
 import { Selo } from '../componentes/Selo';
 import { Erro, Esqueleto, Vazio } from '../componentes/Estados';
 import { Modal } from '../componentes/Modal';
 import { ObraDetalhe } from './ObraDetalhe';
 
-// PROTÓTIPO: formas de apresentar e filtrar as obras. Modo e filtros também podem vir da URL (?modo=…&filtros=1).
-type Modo = 'cartoes' | 'lista' | 'quadro' | 'agenda' | 'cidade';
+// Obras: cartões no celular, grade em tela cheia no computador (a obra abre numa janela).
 type Periodo = 'todos' | 'atrasadas' | 'hoje' | 'semana' | 'mes' | 'sem';
 type Ordem = 'proxima' | 'cliente' | 'recentes' | 'montagem' | 'status';
 
 interface Filtros { status: StatusObra[]; montadores: Id[]; cidades: string[]; periodo: Periodo; ordem: Ordem }
 const FILTROS_VAZIOS: Filtros = { status: [], montadores: [], cidades: [], periodo: 'todos', ordem: 'proxima' };
 
-const MODOS: { id: Modo; nome: string; icone: NomeIcone }[] = [
-  { id: 'cartoes', nome: 'Cartões', icone: 'cartoes' },
-  { id: 'lista', nome: 'Lista', icone: 'lista' },
-  { id: 'quadro', nome: 'Quadro', icone: 'quadro' },
-  { id: 'agenda', nome: 'Por data', icone: 'agenda' },
-  { id: 'cidade', nome: 'Por cidade', icone: 'mapa' },
-];
 const NOME_PERIODO: Record<Periodo, string> = { todos: 'Qualquer data', atrasadas: 'Atrasadas', hoje: 'Hoje', semana: 'Próximos 7 dias', mes: 'Próximos 30 dias', sem: 'Sem visita' };
 const NOME_ORDEM: Record<Ordem, string> = { proxima: 'Próxima visita', cliente: 'Cliente (A–Z)', recentes: 'Mais recentes', montagem: 'Data da montagem', status: 'Status' };
 
-const url = new URLSearchParams(location.search);
+const url = new URLSearchParams(location.search); // ?filtros=1&demo=1 só para os prints
 
 interface Item {
   id: Id; cliente: string; cidade: string; bairro: string; montador: string; montadorId: Id | null;
@@ -39,28 +31,20 @@ interface Item {
 
 export function TelaObras({ obraId }: { obraId?: Id }) {
   const computador = useComputador();
-  const [modo, setModo] = useLocal<Modo>('tpv.modo', (url.get('modo') as Modo) || 'cartoes');
-  const m = (url.get('modo') as Modo) || modo;
-  if (!computador) return obraId ? <ObraDetalhe id={obraId} /> : <ListaObras modo={m} setModo={setModo} />;
-  if (m === 'quadro') {
-    return (
-      <div className="obras-cheia">
-        <ListaObras modo={m} setModo={setModo} selecionada={obraId} />
-        {obraId && <Modal titulo="Obra" largura="larga" aoFechar={() => (location.hash = '#/obras')}><ObraDetalhe id={obraId} /></Modal>}
-      </div>
-    );
-  }
+  if (!computador) return obraId ? <ObraDetalhe id={obraId} /> : <ListaObras />;
   return (
-    <div className="obras-painel">
-      <section className="obras-lista-col"><ListaObras modo={m} setModo={setModo} selecionada={obraId} /></section>
-      <section className="obras-detalhe-col">
-        {obraId ? <ObraDetalhe id={obraId} key={obraId} /> : <Vazio titulo="Escolha uma obra" texto="Toque numa obra da lista para ver os detalhes." />}
-      </section>
-    </div>
+    <>
+      <ListaObras grade selecionada={obraId} />
+      {obraId && (
+        <Modal titulo="Obra" largura="tela" aoFechar={() => (location.hash = '#/obras')}>
+          <ObraDetalhe id={obraId} key={obraId} />
+        </Modal>
+      )}
+    </>
   );
 }
 
-function ListaObras({ modo, setModo, selecionada }: { modo: Modo; setModo: (m: Modo) => void; selecionada?: Id }) {
+function ListaObras({ grade, selecionada }: { grade?: boolean; selecionada?: Id }) {
   const { obras, clientes, montadores, visitas, fotos, pendencias, status, carregando, erro, recarregar } = useDados();
   const computador = useComputador();
   const [filtros, setFiltros] = useLocal<Filtros>('tpv.filtros', url.get('demo') ? demoFiltros(url.get('demo')!) : FILTROS_VAZIOS);
@@ -125,35 +109,24 @@ function ListaObras({ modo, setModo, selecionada }: { modo: Modo; setModo: (m: M
   let corpo: ReactNode;
   if (carregando) corpo = <Esqueleto linhas={5} />;
   else if (erro) corpo = <Erro texto={erro} aoTentar={recarregar} />;
-  else if (modo !== 'quadro' && visiveis.length === 0) corpo = <Vazio titulo="Nenhuma obra encontrada" texto="Mude a busca ou os filtros." />;
-  else if (modo === 'lista') corpo = <Lista itens={visiveis} selecionada={selecionada} />;
-  else if (modo === 'quadro') corpo = <Quadro itens={visiveis} selecionada={selecionada} />;
-  else if (modo === 'agenda') corpo = <Grupos grupos={porData(visiveis, dia)} selecionada={selecionada} />;
-  else if (modo === 'cidade') corpo = <Grupos grupos={porCidade(visiveis)} selecionada={selecionada} mostrarCidade={false} />;
+  else if (visiveis.length === 0) corpo = <Vazio titulo="Nenhuma obra encontrada" texto="Mude a busca ou os filtros." />;
+  else if (grade) corpo = <Grade itens={visiveis} selecionada={selecionada} />;
   else corpo = <Cartoes itens={visiveis} selecionada={selecionada} />;
 
   return (
-    <div className={`lista-obras modo-${modo}`}>
+    <div className={`lista-obras ${grade ? 'lista-grade' : ''}`}>
       <div className="barra-obras">
         <div className="busca">
           <Icone nome="busca" tamanho={18} />
           <input type="search" placeholder="Buscar cliente, bairro ou montador" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar obras" />
         </div>
         <button className={`botao botao-filtros ${ativos.length ? 'com-filtro' : ''}`} onClick={() => setPainel(true)}>
-          <Icone nome="filtro" tamanho={18} /> {computador || modo === 'quadro' ? 'Filtros' : ''}
+          <Icone nome="filtro" tamanho={18} /> {computador ? 'Filtros' : ''}
           {ativos.length > 0 && <span className="bolinha">{ativos.length}</span>}
         </button>
       </div>
 
-      <div className="modos" role="tablist" aria-label="Forma de ver">
-        {MODOS.map((x) => (
-          <button key={x.id} role="tab" aria-selected={modo === x.id} className={modo === x.id ? 'ativo' : ''} onClick={() => { setModo(x.id); if (url.get('modo')) location.search = ''; }} title={x.nome}>
-            <Icone nome={x.icone} tamanho={17} /> <span>{x.nome}</span>
-          </button>
-        ))}
-      </div>
-
-      {modo !== 'quadro' && (
+      {(
         <div className="filtros" aria-label="Status">
           {ORDEM_STATUS.map((s) => (
             <button key={s} aria-pressed={filtros.status.includes(s)} className={`filtro ${filtros.status.includes(s) ? 'ativo' : ''}`} onClick={() => alternarStatus(s)}>
@@ -290,108 +263,27 @@ function Proxima({ item, curta }: { item: Item; curta?: boolean }) {
   );
 }
 
-/* ===== B. Lista compacta ===== */
-function Lista({ itens, selecionada }: { itens: Item[]; selecionada?: Id }) {
+/* ===== Grade (computador) ===== */
+function Grade({ itens, selecionada }: { itens: Item[]; selecionada?: Id }) {
   return (
-    <ul className="lista-compacta cartao">
+    <ul className="grade-obras">
       {itens.map((i) => (
         <li key={i.id}>
-          <a href={`#/obra/${i.id}`} className={`linha-obra st-${i.status} ${selecionada === i.id ? 'selecionado' : ''}`}>
-            <i className="faixa" />
-            <div className="linha-principal">
-              <strong>{i.cliente}</strong>
-              <span className="suave">{i.cidade} · {primeiroNome(i.montador)}</span>
+          <a href={`#/obra/${i.id}`} className={`cartao cartao-grade st-${i.status} ${selecionada === i.id ? 'selecionado' : ''}`}>
+            <div className="grade-foto">
+              {i.foto ? <img src={i.foto} alt="" loading="lazy" /> : <Icone nome="foto" tamanho={28} />}
+              <Selo status={i.status} />
             </div>
-            <div className="linha-lado">
-              <span className={`quando ${i.atrasada ? 'atrasada' : ''}`}>{i.prox ? `${dataRelativa(i.prox.data)}` : '—'}</span>
-              <span className="suave">{i.prox ? i.prox.hora : 'Sem visita'}</span>
+            <div className="grade-info">
+              <strong className="cartao-titulo">{i.cliente}</strong>
+              <span className="suave linha-icone"><Icone nome="mapa" tamanho={14} /> {[i.bairro, i.cidade].filter(Boolean).join(', ')}</span>
+              <span className="suave linha-icone"><Icone nome="pessoa" tamanho={14} /> {i.montador}</span>
+              <Proxima item={i} />
+              {i.pendencias > 0 && <span className="pend-texto linha-icone"><Icone nome="alerta" tamanho={14} /> {i.pendencias} {i.pendencias === 1 ? 'pendência aberta' : 'pendências abertas'}</span>}
             </div>
-            {i.pendencias > 0 && <span className="pend" title="Pendências abertas">{i.pendencias}</span>}
           </a>
         </li>
       ))}
     </ul>
   );
 }
-
-/* ===== C. Quadro por status ===== */
-function Quadro({ itens, selecionada }: { itens: Item[]; selecionada?: Id }) {
-  return (
-    <div className="quadro">
-      {ORDEM_STATUS.map((s) => {
-        const col = itens.filter((i) => i.status === s);
-        return (
-          <section key={s} className={`coluna st-${s}`}>
-            <header><i className="ponto" /> {NOME_STATUS[s]} <span className="contagem">{col.length}</span></header>
-            <ul>
-              {col.map((i) => (
-                <li key={i.id}>
-                  <a href={`#/obra/${i.id}`} className={`cartao mini-obra ${selecionada === i.id ? 'selecionado' : ''}`}>
-                    <strong>{i.cliente}</strong>
-                    <span className="suave">{i.cidade} · {primeiroNome(i.montador)}</span>
-                    <Proxima item={i} curta />
-                    {i.pendencias > 0 && <span className="pend-texto">{i.pendencias} {i.pendencias === 1 ? 'pendência' : 'pendências'}</span>}
-                  </a>
-                </li>
-              ))}
-              {col.length === 0 && <li className="coluna-vazia">Nenhuma obra</li>}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ===== D/E. Agrupados ===== */
-interface GrupoObras { titulo: string; destaque?: boolean; itens: Item[] }
-
-function porData(itens: Item[], dia: string): GrupoObras[] {
-  const faixas: GrupoObras[] = [
-    { titulo: 'Atrasadas', destaque: true, itens: [] }, { titulo: 'Hoje', itens: [] }, { titulo: 'Amanhã', itens: [] },
-    { titulo: 'Próximos 7 dias', itens: [] }, { titulo: 'Mais adiante', itens: [] }, { titulo: 'Sem visita agendada', itens: [] },
-  ];
-  for (const i of itens) {
-    const d = i.prox ? diferencaDias(i.prox.data, dia) : null;
-    const k = d === null ? 5 : d < 0 ? 0 : d === 0 ? 1 : d === 1 ? 2 : d <= 7 ? 3 : 4;
-    faixas[k].itens.push(i);
-  }
-  return faixas.filter((g) => g.itens.length);
-}
-
-function porCidade(itens: Item[]): GrupoObras[] {
-  const mapa = new Map<string, Item[]>();
-  for (const i of itens) mapa.set(i.cidade, [...(mapa.get(i.cidade) ?? []), i]);
-  return [...mapa].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([titulo, l]) => ({ titulo, itens: l }));
-}
-
-function Grupos({ grupos, selecionada, mostrarCidade = true }: { grupos: GrupoObras[]; selecionada?: Id; mostrarCidade?: boolean }) {
-  return (
-    <div className="grupos">
-      {grupos.map((g) => (
-        <section key={g.titulo} className={`grupo ${g.destaque ? 'destaque' : ''}`}>
-          <h3 className="secao-titulo">{g.titulo} <span className="contagem-grupo">{g.itens.length}</span></h3>
-          <ul className="lista-compacta cartao">
-            {g.itens.map((i) => (
-              <li key={i.id}>
-                <a href={`#/obra/${i.id}`} className={`linha-obra st-${i.status} ${selecionada === i.id ? 'selecionado' : ''}`}>
-                  <i className="faixa" />
-                  <div className="linha-principal">
-                    <strong>{i.cliente}</strong>
-                    <span className="suave">{mostrarCidade ? `${i.prox ? NOME_VISITA[i.prox.tipo] : 'Sem visita'} · ${i.cidade}` : `${i.bairro} · ${primeiroNome(i.montador)}`}</span>
-                  </div>
-                  <div className="linha-lado">
-                    <span className={`quando ${i.atrasada ? 'atrasada' : ''}`}>{i.prox ? dataRelativa(i.prox.data) : '—'}</span>
-                    <span className="suave">{i.prox ? i.prox.hora : ''}</span>
-                  </div>
-                  {i.pendencias > 0 && <span className="pend" title="Pendências abertas">{i.pendencias}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-

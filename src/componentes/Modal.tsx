@@ -7,7 +7,7 @@ interface Props {
   aoFechar: () => void;
   children: ReactNode;
   rodape?: ReactNode;
-  largura?: 'normal' | 'larga' | 'estreita';
+  largura?: 'normal' | 'larga' | 'estreita' | 'tela';
 }
 
 let abertos = 0;
