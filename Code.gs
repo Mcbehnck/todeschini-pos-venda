@@ -1,45 +1,34 @@
 /**
  * Pós-venda de montagens: back-end em Google Apps Script.
  *
- * Este script fica vinculado à Planilha Google (Extensões > Apps Script).
- * Abas usadas, com cabeçalho na linha 1:
- *   Clientes:   id, nome, endereco, telefone
- *   Montadores: id, nome
- *   Obras:      id, cliente_id, montador_id, data, status, observacao
- *   Fotos:      id, obra_id, url_drive, data_hora, legenda
+ * Tudo fica no Google Drive, numa pasta só (padrão "Pós-venda"):
+ *   obras.json                          clientes, montadores, obras e fotos
+ *   Cliente (C1) / O3 - 2026-12-05 / Cozinha / foto.jpg
  *
- * Leitura: doGet. Gravação: doPost (corpo JSON enviado como text/plain).
- * Fotos: Google Drive, pasta raiz "Pós-venda - Fotos" > Cliente > Obra.
+ * Este script é só a ponte entre o site e o Drive. As operações são genéricas
+ * (listar, inserir, atualizar, excluir, enviarFoto): campos novos no site não
+ * exigem mudar este arquivo.
  *
  * Acesso: toda requisição precisa da chave guardada na propriedade do script
  * CHAVE_ACESSO (Configurações do projeto > Propriedades do script). É a senha
  * que cada pessoa digita no app. Sem a propriedade, nada é liberado.
  */
 
-const NOME_PASTA_RAIZ = 'Pós-venda - Fotos';
+const NOME_PASTA_RAIZ = 'Pós-venda';
+const NOME_ARQUIVO_DADOS = 'obras.json';
 
-const ABAS = {
-  Clientes: ['id', 'nome', 'endereco', 'telefone'],
-  Montadores: ['id', 'nome'],
-  Obras: ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao'],
-  Fotos: ['id', 'obra_id', 'url_drive', 'data_hora', 'legenda']
-};
-
-const STATUS_VALIDOS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
+/** Prefixo do id gerado em cada coleção. Coleções novas usam a primeira letra. */
+const PREFIXOS = { clientes: 'C', montadores: 'M', obras: 'O', fotos: 'F' };
 
 // ---------- Web App ----------
 
-/**
- * GET ?acao=listar  -> { ok: true, dados: { clientes, montadores, obras, fotos } }
- */
+/** GET ?acao=listar -> { ok: true, dados: { clientes, montadores, obras, fotos } } */
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
     if (!chaveValida(p.chave)) return erroChave();
-    const acao = (e && e.parameter && e.parameter.acao) || 'listar';
-    if (acao === 'listar') {
-      return json({ ok: true, dados: listarTudo() });
-    }
+    const acao = p.acao || 'listar';
+    if (acao === 'listar') return json({ ok: true, dados: lerDados() });
     return json({ ok: false, erro: 'Ação desconhecida: ' + acao });
   } catch (err) {
     return json({ ok: false, erro: String(err && err.message || err) });
@@ -48,12 +37,11 @@ function doGet(e) {
 
 /**
  * POST com corpo JSON (Content-Type text/plain, para evitar o preflight de CORS):
- *   { acao: 'criarCliente',  dados: { nome, endereco, telefone } }
- *   { acao: 'criarMontador', dados: { nome } }
- *   { acao: 'criarObra',     dados: { cliente_id, montador_id, data, status, observacao } }
- *   { acao: 'enviarFoto',    dados: { obra_id, base64, legenda } }   (uma foto por chamada)
- *   { acao: 'atualizarStatus',    dados: { obra_id, status } }
- *   { acao: 'adicionarObservacao', dados: { obra_id, texto } }  (acrescenta com data e hora)
+ *   { acao: 'inserir',    dados: { colecao, item } }
+ *   { acao: 'atualizar',  dados: { colecao, id, campos, acrescentar } }
+ *       acrescentar: { campo: 'linha' } junta a linha ao fim do campo (histórico).
+ *   { acao: 'excluir',    dados: { colecao, id } }  também apaga o que aponta para o id
+ *   { acao: 'enviarFoto', dados: { obra_id, base64, legenda, comodo } }  uma foto por chamada
  * Resposta: { ok: true, item: {...} } ou { ok: false, erro }.
  */
 function doPost(e) {
@@ -64,84 +52,86 @@ function doPost(e) {
     } catch (errJson) {
       return json({ ok: false, erro: 'Requisição inválida: o corpo precisa ser JSON.' });
     }
-    const acoes = {
-      criarCliente: criarCliente,
-      criarMontador: criarMontador,
-      criarObra: criarObra,
-      enviarFoto: enviarFoto,
-      atualizarStatus: atualizarStatus,
-      adicionarObservacao: adicionarObservacao,
-      excluirObra: excluirObra
-    };
     if (!chaveValida(corpo.chave)) return erroChave();
+    const acoes = { inserir: inserir, atualizar: atualizar, excluir: excluir, enviarFoto: enviarFoto };
     const fn = acoes[corpo.acao];
     if (!fn) return json({ ok: false, erro: 'Ação desconhecida: ' + corpo.acao });
-
-    // A foto trava só na hora de gravar a linha, para o upload no Drive não segurar os outros envios.
-    if (corpo.acao === 'enviarFoto') return json({ ok: true, item: fn(corpo.dados || {}) });
-
-    // Trava para dois envios simultâneos não gerarem o mesmo id.
-    const trava = LockService.getScriptLock();
-    trava.waitLock(20000);
-    try {
-      return json({ ok: true, item: fn(corpo.dados || {}) });
-    } finally {
-      trava.releaseLock();
-    }
+    return json({ ok: true, item: fn(corpo.dados || {}) });
   } catch (err) {
     return json({ ok: false, erro: String(err && err.message || err) });
   }
 }
 
-function criarCliente(d) {
-  const nome = obrigatorio(d.nome, 'Nome do cliente');
-  return inserir('Clientes', 'C', {
-    nome: nome,
-    endereco: texto(d.endereco),
-    telefone: texto(d.telefone)
+// ---------- Operações ----------
+
+function inserir(d) {
+  const colecao = nomeColecao(d.colecao);
+  const campos = limparCampos(d.item);
+  return alterarDados(function (dados) {
+    const lista = dados[colecao] = dados[colecao] || [];
+    const item = Object.assign({ id: proximoId(lista, PREFIXOS[colecao] || colecao[0].toUpperCase()) }, campos);
+    lista.push(item);
+    return item;
   });
 }
 
-function criarMontador(d) {
-  return inserir('Montadores', 'M', { nome: obrigatorio(d.nome, 'Nome do montador') });
+function atualizar(d) {
+  const colecao = nomeColecao(d.colecao);
+  const id = obrigatorio(d.id, 'id');
+  const campos = limparCampos(d.campos);
+  const acrescentar = limparCampos(d.acrescentar);
+  return alterarDados(function (dados) {
+    const item = (dados[colecao] || []).find((i) => i.id === id);
+    if (!item) throw new Error('Não encontrado: ' + id);
+    Object.assign(item, campos);
+    Object.keys(acrescentar).forEach((c) => {
+      item[c] = (item[c] ? item[c] + '\n' : '') + acrescentar[c];
+    });
+    return item;
+  });
 }
 
-function criarObra(d) {
-  const clienteId = obrigatorio(d.cliente_id, 'Cliente');
-  const montadorId = texto(d.montador_id);
-  if (!existeId('Clientes', clienteId)) throw new Error('Cliente não encontrado: ' + clienteId);
-  if (montadorId && !existeId('Montadores', montadorId)) throw new Error('Montador não encontrado: ' + montadorId);
-
-  const data = obrigatorio(d.data, 'Data');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data inválida (use aaaa-mm-dd): ' + data);
-
-  const status = texto(d.status) || 'Agendada';
-  if (STATUS_VALIDOS.indexOf(status) < 0) throw new Error('Status inválido: ' + status);
-
-  return inserir('Obras', 'O', {
-    cliente_id: clienteId,
-    montador_id: montadorId,
-    data: data,
-    status: status,
-    observacao: texto(d.observacao)
+/**
+ * Apaga o item e, em cascata, tudo que aponta para ele (ex.: obra -> fotos).
+ * Os arquivos no Drive ficam onde estão.
+ */
+function excluir(d) {
+  const colecao = nomeColecao(d.colecao);
+  const id = obrigatorio(d.id, 'id');
+  return alterarDados(function (dados) {
+    if (!(dados[colecao] || []).some((i) => i.id === id)) throw new Error('Não encontrado: ' + id);
+    const apagar = [id];
+    let removidos = 0;
+    while (apagar.length) {
+      const alvo = apagar.shift();
+      Object.keys(dados).forEach((c) => {
+        dados[c] = dados[c].filter((i) => {
+          const aponta = i.id === alvo || Object.keys(i).some((k) => /_id$/.test(k) && i[k] === alvo);
+          if (aponta && i.id !== alvo) { apagar.push(i.id); removidos++; }
+          return !aponta;
+        });
+      });
+    }
+    return { id: id, removidos: removidos };
   });
 }
 
 function enviarFoto(d) {
   const obraId = obrigatorio(d.obra_id, 'Obra');
+  const comodo = obrigatorio(d.comodo, 'Cômodo');
   const base64 = obrigatorio(d.base64, 'Arquivo de imagem').replace(/^data:image\/\w+;base64,/, '');
-  const obra = lerAba('Obras').find((o) => o.id === obraId);
+  const dados = lerDados();
+  const obra = dados.obras.find((o) => o.id === obraId);
   if (!obra) throw new Error('Obra não encontrada: ' + obraId);
-  const cliente = lerAba('Clientes').find((c) => c.id === obra.cliente_id) || { id: obra.cliente_id, nome: 'Sem cliente' };
+  const cliente = dados.clientes.find((c) => c.id === obra.cliente_id) || { id: obra.cliente_id, nome: 'Sem cliente' };
 
+  // Upload fora da trava, para uma foto grande não segurar os outros envios.
   const agora = new Date();
   const fuso = Session.getScriptTimeZone();
-  const carimbo = Utilities.formatDate(agora, fuso, 'yyyy-MM-dd_HH-mm-ss');
-  const nomeArquivo = obraId + '_' + carimbo + '_' + Math.random().toString(36).slice(2, 6) + '.jpg';
-
-  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', nomeArquivo);
-  const pasta = pastaDaObra(cliente, obra);
-  const arquivo = pasta.createFile(blob);
+  const nome = comodo + ' ' + Utilities.formatDate(agora, fuso, 'yyyy-MM-dd HH-mm-ss') + ' ' +
+    Math.random().toString(36).slice(2, 5) + '.jpg';
+  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', limparNome(nome));
+  const arquivo = subpasta(pastaDaObra(cliente, obra), limparNome(comodo)).createFile(blob);
   const legenda = texto(d.legenda);
   if (legenda) arquivo.setDescription(legenda);
   try {
@@ -151,25 +141,95 @@ function enviarFoto(d) {
     // Contas Workspace podem bloquear link público; a foto fica salva mesmo assim.
   }
 
+  return inserir({
+    colecao: 'fotos',
+    item: {
+      obra_id: obraId,
+      comodo: comodo,
+      url_drive: 'https://drive.google.com/file/d/' + arquivo.getId() + '/view',
+      data_hora: Utilities.formatDate(agora, fuso, "yyyy-MM-dd'T'HH:mm:ss"),
+      legenda: legenda
+    }
+  });
+}
+
+// ---------- Arquivo de dados ----------
+
+function vazio() {
+  return { clientes: [], montadores: [], obras: [], fotos: [] };
+}
+
+function arquivoDados() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('DADOS_ID');
+  if (id) {
+    try { return DriveApp.getFileById(id); } catch (err) { /* arquivo apagado: procura ou cria */ }
+  }
+  const raiz = pastaRaiz();
+  const it = raiz.getFilesByName(NOME_ARQUIVO_DADOS);
+  const arq = it.hasNext() ? it.next()
+    : raiz.createFile(NOME_ARQUIVO_DADOS, JSON.stringify(vazio(), null, 1), 'application/json');
+  props.setProperty('DADOS_ID', arq.getId());
+  return arq;
+}
+
+function lerDados() {
+  const txt = arquivoDados().getBlob().getDataAsString('UTF-8');
+  const dados = Object.assign(vazio(), txt.trim() ? JSON.parse(txt) : {});
+  return dados;
+}
+
+/** Lê, aplica a mudança e grava, com trava para dois envios não se atropelarem. */
+function alterarDados(mudanca) {
   const trava = LockService.getScriptLock();
   trava.waitLock(20000);
   try {
-    const item = inserir('Fotos', 'F', {
-      obra_id: obraId,
-      url_drive: 'https://drive.google.com/file/d/' + arquivo.getId() + '/view',
-      data_hora: agora,
-      legenda: legenda
-    });
-    item.data_hora = Utilities.formatDate(agora, fuso, "yyyy-MM-dd'T'HH:mm:ss");
-    return item;
+    const dados = lerDados();
+    const resultado = mudanca(dados);
+    arquivoDados().setContent(JSON.stringify(dados, null, 1));
+    return resultado;
   } finally {
     trava.releaseLock();
   }
 }
 
+function proximoId(lista, prefixo) {
+  const maior = lista.reduce((m, i) => {
+    const n = String(i.id).match(/(\d+)$/);
+    return n ? Math.max(m, Number(n[1])) : m;
+  }, 0);
+  return prefixo + (maior + 1);
+}
+
+function nomeColecao(c) {
+  const nome = texto(c);
+  if (!/^[a-z_]+$/.test(nome)) throw new Error('Coleção inválida: ' + nome);
+  return nome;
+}
+
+/** Só valores simples, como texto. O id nunca vem do site. */
+function limparCampos(obj) {
+  const saida = {};
+  Object.keys(obj || {}).forEach((k) => {
+    if (k === 'id' || !/^[a-z_]+$/.test(k)) return;
+    saida[k] = texto(obj[k]);
+  });
+  return saida;
+}
+
+function obrigatorio(v, rotulo) {
+  const t = texto(v);
+  if (!t) throw new Error(rotulo + ' é obrigatório.');
+  return t;
+}
+
+function texto(v) {
+  return v === null || v === undefined ? '' : String(v).trim();
+}
+
 // ---------- Drive ----------
 
-/** Pasta raiz das fotos. O id fica salvo nas propriedades do script. */
+/** Pasta raiz. O id fica salvo nas propriedades do script (PASTA_FOTOS_ID, mantém a pasta antiga). */
 function pastaRaiz() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('PASTA_FOTOS_ID');
@@ -187,122 +247,14 @@ function subpasta(mae, nome) {
   return it.hasNext() ? it.next() : mae.createFolder(nome);
 }
 
+function limparNome(t) {
+  return String(t).replace(/[\/\\]/g, '-').trim();
+}
+
 /** Raiz > "Ana Souza (C1)" > "O3 - 2026-12-05" */
 function pastaDaObra(cliente, obra) {
-  const limpar = (t) => String(t).replace(/[\/\\]/g, '-').trim();
-  const pastaCliente = subpasta(pastaRaiz(), limpar(cliente.nome + ' (' + cliente.id + ')'));
-  return subpasta(pastaCliente, limpar(obra.id + (obra.data ? ' - ' + obra.data : '')));
-}
-
-// ---------- Gravação ----------
-
-/** Acrescenta uma linha na aba, gerando o id (prefixo + próximo número). */
-function inserir(nomeAba, prefixo, campos) {
-  const aba = obterAba(nomeAba);
-  const cabecalho = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(normalizarCabecalho);
-  const item = Object.assign({ id: proximoId(aba, prefixo) }, campos);
-
-  const linha = cabecalho.map((c) => (item[c] === undefined ? '' : item[c]));
-  aba.appendRow(linha);
-
-  // Data como texto ISO na célula vira data na planilha; texto longo de telefone fica como texto.
-  const colTel = cabecalho.indexOf('telefone');
-  if (colTel >= 0) aba.getRange(aba.getLastRow(), colTel + 1).setNumberFormat('@').setValue(item.telefone || '');
-  return item;
-}
-
-function proximoId(aba, prefixo) {
-  const n = aba.getLastRow();
-  let maior = 0;
-  if (n > 1) {
-    aba.getRange(2, 1, n - 1, 1).getValues().forEach((l) => {
-      const m = String(l[0]).match(/(\d+)$/);
-      if (m) maior = Math.max(maior, Number(m[1]));
-    });
-  }
-  return prefixo + (maior + 1);
-}
-
-function atualizarStatus(d) {
-  const obraId = obrigatorio(d.obra_id, 'Obra');
-  const status = obrigatorio(d.status, 'Status');
-  if (STATUS_VALIDOS.indexOf(status) < 0) throw new Error('Status inválido: ' + status);
-  return atualizarObra(obraId, function () { return { status: status }; });
-}
-
-/** Acrescenta uma linha "[dd/mm/aaaa hh:mm] texto" ao fim da observação da obra. */
-function adicionarObservacao(d) {
-  const obraId = obrigatorio(d.obra_id, 'Obra');
-  const nova = obrigatorio(d.texto, 'Observação').replace(/\s*\n\s*/g, ' ');
-  const carimbo = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
-  return atualizarObra(obraId, function (atual) {
-    const anterior = texto(atual.observacao);
-    return { observacao: (anterior ? anterior + '\n' : '') + '[' + carimbo + '] ' + nova };
-  });
-}
-
-/**
- * Apaga a linha da obra na aba Obras e as linhas das fotos dela na aba Fotos.
- * Os arquivos no Drive ficam onde estão.
- */
-function excluirObra(d) {
-  const obraId = obrigatorio(d.obra_id, 'Obra');
-  const abaObras = obterAba('Obras');
-  const obras = abaObras.getDataRange().getValues();
-  const i = obras.findIndex((l, n) => n > 0 && String(l[0]).trim() === obraId);
-  if (i < 0) throw new Error('Obra não encontrada: ' + obraId);
-  abaObras.deleteRow(i + 1);
-
-  const abaFotos = obterAba('Fotos');
-  const fotos = abaFotos.getDataRange().getValues();
-  const col = fotos[0].map(normalizarCabecalho).indexOf('obra_id');
-  let removidas = 0;
-  if (col >= 0) {
-    // De baixo para cima, para os índices não mudarem durante a exclusão.
-    for (let n = fotos.length - 1; n > 0; n--) {
-      if (String(fotos[n][col]).trim() === obraId) { abaFotos.deleteRow(n + 1); removidas++; }
-    }
-  }
-  return { id: obraId, fotos_removidas: removidas };
-}
-
-/** Encontra a obra pelo id, aplica as mudanças e devolve a obra atualizada. */
-function atualizarObra(obraId, mudancas) {
-  const aba = obterAba('Obras');
-  const valores = aba.getDataRange().getValues();
-  const cabecalho = valores[0].map(normalizarCabecalho);
-  const i = valores.findIndex((l, n) => n > 0 && String(l[0]).trim() === obraId);
-  if (i < 0) throw new Error('Obra não encontrada: ' + obraId);
-
-  const fuso = Session.getScriptTimeZone();
-  const atual = {};
-  cabecalho.forEach((c, j) => { if (c) atual[c] = formatarValor(c, valores[i][j], fuso); });
-
-  const novo = mudancas(atual);
-  Object.keys(novo).forEach((campo) => {
-    const j = cabecalho.indexOf(campo);
-    if (j < 0) throw new Error('Coluna "' + campo + '" não encontrada na aba Obras.');
-    aba.getRange(i + 1, j + 1).setValue(novo[campo]);
-    atual[campo] = novo[campo];
-  });
-  return atual;
-}
-
-function existeId(nomeAba, id) {
-  const aba = obterAba(nomeAba);
-  const n = aba.getLastRow();
-  if (n < 2) return false;
-  return aba.getRange(2, 1, n - 1, 1).getValues().some((l) => String(l[0]).trim() === String(id));
-}
-
-function obrigatorio(v, rotulo) {
-  const t = texto(v);
-  if (!t) throw new Error(rotulo + ' é obrigatório.');
-  return t;
-}
-
-function texto(v) {
-  return v === null || v === undefined ? '' : String(v).trim();
+  const pastaCliente = subpasta(pastaRaiz(), limparNome(cliente.nome + ' (' + cliente.id + ')'));
+  return subpasta(pastaCliente, limparNome(obra.id + (obra.data ? ' - ' + obra.data : '')));
 }
 
 // ---------- Acesso ----------
@@ -323,129 +275,75 @@ function erroChave() {
   });
 }
 
-function listarTudo() {
-  return {
-    clientes: lerAba('Clientes'),
-    montadores: lerAba('Montadores'),
-    obras: lerAba('Obras'),
-    fotos: lerAba('Fotos')
-  };
-}
-
 function json(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// ---------- Planilha ----------
-
-function planilha() {
-  return SpreadsheetApp.getActiveSpreadsheet();
-}
-
-/** Lê uma aba e devolve uma lista de objetos usando o cabeçalho da linha 1. */
-function obterAba(nome) {
-  const aba = planilha().getSheetByName(nome);
-  if (!aba) throw new Error('Aba "' + nome + '" não encontrada. Rode configurarPlanilha().');
-  return aba;
-}
-
-function lerAba(nome) {
-  const aba = obterAba(nome);
-  const valores = aba.getDataRange().getValues();
-  if (valores.length < 2) return [];
-
-  const cabecalho = valores[0].map((c) => normalizarCabecalho(c));
-  const fuso = Session.getScriptTimeZone();
-
-  return valores.slice(1)
-    .filter((linha) => String(linha[0]).trim() !== '') // ignora linhas sem id
-    .map((linha) => {
-      const obj = {};
-      cabecalho.forEach((chave, i) => {
-        if (!chave) return;
-        obj[chave] = formatarValor(chave, linha[i], fuso);
-      });
-      return obj;
-    });
-}
-
-/** "Observação" -> "observacao", "Data Hora" -> "data_hora". */
-function normalizarCabecalho(c) {
-  return String(c).trim().toLowerCase()
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, '_');
-}
-
-function formatarValor(chave, valor, fuso) {
-  if (valor instanceof Date) {
-    return chave === 'data'
-      ? Utilities.formatDate(valor, fuso, 'yyyy-MM-dd')
-      : Utilities.formatDate(valor, fuso, "yyyy-MM-dd'T'HH:mm:ss");
-  }
-  return valor === null || valor === undefined ? '' : String(valor).trim();
-}
-
 // ---------- Configuração (rodar manualmente no editor) ----------
 
-/** Cria as abas que faltarem, com o cabeçalho. Não apaga nada. */
-function configurarPlanilha() {
-  const ss = planilha();
-  Object.keys(ABAS).forEach((nome) => {
-    let aba = ss.getSheetByName(nome);
-    if (!aba) aba = ss.insertSheet(nome);
-    if (aba.getLastRow() === 0) {
-      aba.getRange(1, 1, 1, ABAS[nome].length).setValues([ABAS[nome]]).setFontWeight('bold');
-      aba.setFrozenRows(1);
-    }
-  });
-
-  // Lista suspensa de status na coluna "status" da aba Obras.
-  const obras = ss.getSheetByName('Obras');
-  const col = ABAS.Obras.indexOf('status') + 1;
-  const regra = SpreadsheetApp.newDataValidation().requireValueInList(STATUS_VALIDOS, true).build();
-  obras.getRange(2, col, obras.getMaxRows() - 1, 1).setDataValidation(regra);
-
-  // Já pede a autorização do Drive e cria a pasta das fotos.
-  configurarDrive();
-}
-
-/** Rode uma vez no editor para autorizar o acesso ao Drive e criar a pasta das fotos. */
+/** Rode uma vez: autoriza o Drive, cria a pasta e o obras.json, e mostra os links no registro. */
 function configurarDrive() {
-  const pasta = pastaRaiz();
-  Logger.log('Pasta das fotos: ' + pasta.getUrl());
+  Logger.log('Pasta: ' + pastaRaiz().getUrl());
+  Logger.log('Dados: ' + arquivoDados().getUrl());
 }
 
-/** Preenche as abas vazias com dados de exemplo para a demonstração. */
-function popularExemplo() {
-  configurarPlanilha();
-  const ss = planilha();
-  const exemplo = {
-    Clientes: [
-      ['C1', 'Ana Souza', 'Rua das Flores, 120 - Centro', '(51) 99999-1001'],
-      ['C2', 'Bruno Lima', 'Av. Brasil, 845 - Apto 302', '(51) 99999-1002'],
-      ['C3', 'Carla Mendes', 'Rua Ipiranga, 56 - Jardim', '(51) 99999-1003'],
-      ['C4', 'Diego Ramos', 'Rua XV de Novembro, 1500', '(51) 99999-1004'],
-      ['C5', 'Elisa Costa', 'Av. Independência, 77 - Casa 2', '(51) 99999-1005']
-    ],
-    Montadores: [
-      ['M1', 'João Pereira'],
-      ['M2', 'Marcos Silva'],
-      ['M3', 'Rafael Oliveira']
-    ],
-    Obras: [
-      ['O1', 'C1', 'M1', '2026-12-10', 'Agendada', 'Cozinha completa. Cliente pediu chegada após as 9h.'],
-      ['O2', 'C2', 'M2', '2026-12-08', 'Em montagem', 'Dormitório casal e closet. Segundo dia de montagem.'],
-      ['O3', 'C3', 'M1', '2026-12-05', 'Pendência', 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.'],
-      ['O4', 'C4', 'M3', '2026-12-02', 'Concluída', 'Home office montado. Cliente aprovou.'],
-      ['O5', 'C5', 'M2', '2026-12-12', 'Agendada', 'Banheiro social e lavanderia.']
-    ]
-  };
-  Object.keys(exemplo).forEach((nome) => {
+/**
+ * Rode uma vez para trazer os dados da planilha antiga para o obras.json.
+ * Usa a planilha à qual o script está vinculado (ou a da propriedade PLANILHA_ID).
+ * Só roda com o obras.json vazio, para não duplicar nada. A planilha não é alterada.
+ */
+function migrarDaPlanilha() {
+  const idPlanilha = PropertiesService.getScriptProperties().getProperty('PLANILHA_ID');
+  const ss = idPlanilha ? SpreadsheetApp.openById(idPlanilha) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Planilha não encontrada. Defina a propriedade PLANILHA_ID.');
+  const fuso = Session.getScriptTimeZone();
+
+  const lerAba = (nome) => {
     const aba = ss.getSheetByName(nome);
-    if (aba.getLastRow() > 1) return; // já tem dados: não mexe
-    const linhas = exemplo[nome];
-    aba.getRange(2, 1, linhas.length, linhas[0].length).setValues(linhas);
+    if (!aba) return [];
+    const valores = aba.getDataRange().getValues();
+    if (valores.length < 2) return [];
+    const cab = valores[0].map((c) => String(c).trim().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_'));
+    return valores.slice(1).filter((l) => String(l[0]).trim() !== '').map((l) => {
+      const o = {};
+      cab.forEach((c, i) => {
+        if (!c) return;
+        const v = l[i];
+        o[c] = v instanceof Date
+          ? Utilities.formatDate(v, fuso, c === 'data' ? 'yyyy-MM-dd' : "yyyy-MM-dd'T'HH:mm:ss")
+          : texto(v);
+      });
+      return o;
+    });
+  };
+
+  const total = alterarDados(function (dados) {
+    const ja = Object.keys(dados).some((c) => dados[c].length);
+    if (ja) throw new Error('O obras.json já tem dados. Migração cancelada para não duplicar.');
+    dados.clientes = lerAba('Clientes');
+    dados.montadores = lerAba('Montadores');
+    dados.obras = lerAba('Obras');
+    dados.fotos = lerAba('Fotos').map((f) => Object.assign({ comodo: '' }, f));
+    return Object.keys(dados).map((c) => c + ': ' + dados[c].length).join(', ');
+  });
+  Logger.log('Migrado: ' + total);
+}
+
+/** Preenche o obras.json vazio com dados de exemplo para demonstração. */
+function popularExemplo() {
+  alterarDados(function (dados) {
+    if (Object.keys(dados).some((c) => dados[c].length)) throw new Error('O obras.json já tem dados.');
+    dados.clientes = [
+      { id: 'C1', nome: 'Ana Souza', endereco: 'Rua das Flores, 120 - Centro', telefone: '(51) 99999-1001' },
+      { id: 'C2', nome: 'Bruno Lima', endereco: 'Av. Brasil, 845 - Apto 302', telefone: '(51) 99999-1002' }
+    ];
+    dados.montadores = [{ id: 'M1', nome: 'João Pereira' }, { id: 'M2', nome: 'Marcos Silva' }];
+    dados.obras = [
+      { id: 'O1', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', observacao: 'Cozinha completa.' },
+      { id: 'O2', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet.' }
+    ];
   });
 }
