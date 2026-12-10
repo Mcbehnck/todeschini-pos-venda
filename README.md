@@ -14,6 +14,7 @@ App web para os montadores registrarem fotos e o andamento das obras de montagem
 - Cadastra clientes, montadores e obras pelo botão **+**.
 - Envia fotos pela câmera ou pela galeria, várias de uma vez. As fotos são comprimidas no celular antes do envio (lado maior até 1600px, JPEG 0.7).
 - Altera o status da obra e adiciona observações com data e hora.
+- Pede uma senha de acesso na primeira vez em cada celular.
 
 Sem a URL do Web App no `config.js`, o app roda em **modo demonstração** com dados fictícios e mostra o selo "Demo".
 
@@ -24,7 +25,7 @@ Sem a URL do Web App no `config.js`, o app roda em **modo demonstração** com d
 | `index.html` | Estrutura das telas |
 | `style.css` | Visual, pensado primeiro para o celular |
 | `app.js` | Lógica do app e dados de exemplo do modo demo |
-| `config.js` | URL do Web App e chave de acesso |
+| `config.js` | URL do Web App |
 | `Code.gs` | Back-end que fica no Apps Script (não roda no GitHub) |
 
 ## Passo a passo da instalação
@@ -48,14 +49,14 @@ Use a conta Google da empresa nos passos 1 a 5.
 2. Na primeira vez, o Google pede autorização: **Revisar permissões**, escolha a conta, depois **Avançado > Acessar (não seguro) > Permitir**. O aviso aparece porque o script é seu e não passou por verificação do Google.
 3. No fim, a planilha terá as abas `Clientes`, `Montadores`, `Obras` e `Fotos`, e o Drive terá a pasta **Pós-venda - Fotos**.
 
-### 4. Definir a chave de acesso
+### 4. Definir a senha de acesso
 
 1. No editor do Apps Script, clique na engrenagem **Configurações do projeto**.
 2. Em **Propriedades do script**, clique em **Adicionar propriedade do script**.
-3. Use `CHAVE_ACESSO` como **Propriedade**. Como **Valor**, use o mesmo texto de `CHAVE` no `config.js`.
+3. Use `CHAVE_ACESSO` como **Propriedade**. Como **Valor**, escolha a senha que os montadores vão digitar no app, de preferência com 10 caracteres ou mais.
 4. Clique em **Salvar propriedades do script**.
 
-Sem essa propriedade, o Web App recusa todas as requisições.
+Sem essa propriedade, o Web App recusa todas as requisições. A senha não vai para o repositório nem para o código do site.
 
 ### 5. Publicar o Web App
 
@@ -72,8 +73,7 @@ No arquivo `config.js`, preencha:
 
 ```js
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/.../exec',
-  CHAVE: 'a mesma chave do passo 4'
+  API_URL: 'https://script.google.com/macros/s/.../exec'
 };
 ```
 
@@ -87,7 +87,7 @@ Faça a alteração por um PR e o merge no `main`.
 
 ### 8. Conferir
 
-1. Abra o site no celular. O selo "Demo" não deve aparecer.
+1. Abra o site no celular, digite a senha do passo 4 e toque em **Entrar**. O selo "Demo" não deve aparecer.
 2. Cadastre uma obra. Ela precisa aparecer como nova linha na aba `Obras`.
 3. Envie uma foto. Ela precisa aparecer na galeria da obra e na pasta do Drive.
 
@@ -95,7 +95,9 @@ Faça a alteração por um PR e o merge no `main`.
 
 - **Mudou o `Code.gs`?** Cole o novo código no editor, salve e vá em **Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar**. A URL continua a mesma. Não use "Nova implantação", porque ela gera outra URL.
 - **Mudou `app.js`, `style.css` ou `config.js`?** No `index.html`, aumente o número em `?v=` nas três linhas que carregam esses arquivos (por exemplo, de `?v=6` para `?v=7`). Assim os celulares baixam a versão nova na hora, em vez de usar a cópia guardada.
-- **Trocar a chave:** altere a propriedade `CHAVE_ACESSO` no Apps Script e o `CHAVE` no `config.js` ao mesmo tempo.
+- **Passar o acesso a alguém:** mande o endereço do site e a senha por um canal privado, como o WhatsApp. A pessoa digita a senha uma vez e o celular dela lembra.
+- **Trocar a senha** (por exemplo, quando alguém sai da equipe): altere a propriedade `CHAVE_ACESSO` no Apps Script. Não precisa publicar nova versão. Na próxima vez que alguém abrir o app, ele pede a senha nova.
+- **Tirar o acesso de um celular:** no app, toque em **+** e depois em **Sair deste celular**.
 
 ## Planilha
 
@@ -115,6 +117,6 @@ A linha 1 de cada aba é o cabeçalho. O script reconhece os nomes mesmo com ace
 
 ## Limitações do piloto
 
-- **A chave de acesso fica visível** para quem abrir o código do site ou este repositório. Ela impede o uso casual do Web App, mas não substitui um login. Para uso com dados reais de clientes, o ideal é adicionar autenticação.
+- **A senha é a mesma para todos.** Ela não identifica quem fez cada alteração, e quem tiver a senha tem acesso completo. Para controle por pessoa, seria preciso login individual (por exemplo, com conta Google).
 - **As fotos ficam com link público de leitura** para a miniatura aparecer no app. Se a conta Google da empresa bloquear o compartilhamento por link, as fotos são salvas, mas só aparecem para quem estiver logado com permissão.
 - O Apps Script tem cotas diárias de uso. Para um piloto elas são suficientes.

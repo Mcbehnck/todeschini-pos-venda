@@ -12,8 +12,8 @@
  * Fotos: Google Drive, pasta raiz "Pós-venda - Fotos" > Cliente > Obra.
  *
  * Acesso: toda requisição precisa da chave guardada na propriedade do script
- * CHAVE_ACESSO (Configurações do projeto > Propriedades do script). A mesma
- * chave vai em CHAVE no config.js do app. Sem a propriedade, nada é liberado.
+ * CHAVE_ACESSO (Configurações do projeto > Propriedades do script). É a senha
+ * que cada pessoa digita no app. Sem a propriedade, nada é liberado.
  */
 
 const NOME_PASTA_RAIZ = 'Pós-venda - Fotos';

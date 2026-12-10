@@ -239,6 +239,12 @@ main { padding: 12px 12px 32px; max-width: 720px; margin: 0 auto; }
   font-size: .9rem; box-shadow: 0 4px 12px rgba(0,0,0,.2); max-width: calc(100% - 32px);
 }
 
+/* Senha */
+body[data-bloqueado] main > :not(#tela-senha),
+body[data-bloqueado] .topo button { display: none !important; }
+.senha-texto { margin: 0; color: var(--suave); font-size: .95rem; }
+.sair { display: block; margin: 16px auto 0; }
+
 @media (min-width: 600px) {
   .filtros { grid-template-columns: 1fr 1fr auto; align-items: end; }
   .galeria { grid-template-columns: repeat(4, 1fr); }

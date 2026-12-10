@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f1f1f">
   <title>Pós-venda | Montagens</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <header class="topo">
@@ -17,6 +17,19 @@
   </header>
 
   <main>
+    <!-- Senha -->
+    <section id="tela-senha" class="tela" hidden>
+      <form id="form-senha" class="cartao form" novalidate>
+        <p class="senha-texto">Digite a senha de acesso. Ela fica guardada neste celular.</p>
+        <label>
+          <span>Senha</span>
+          <input type="password" name="senha" autocomplete="current-password" required>
+        </label>
+        <p class="erro-form" role="alert"></p>
+        <button type="submit" class="btn">Entrar</button>
+      </form>
+    </section>
+
     <div id="estado" class="estado" role="status" hidden>
       <p id="estado-msg"></p>
       <button type="button" id="btn-tentar" class="btn" hidden>Tentar de novo</button>
@@ -111,6 +124,7 @@
         <a class="opcao" href="#novo/cliente"><strong>Novo cliente</strong><span>Nome, endereço e telefone</span></a>
         <a class="opcao" href="#novo/montador"><strong>Novo montador</strong><span>Equipe de montagem</span></a>
       </div>
+      <button type="button" id="btn-sair" class="link sair">Sair deste celular</button>
     </section>
 
     <!-- Formulários de cadastro -->
@@ -181,7 +195,7 @@
   </div>
 
   <!-- O "?v=" força o celular a baixar a versão nova. Aumente o número a cada mudança. -->
-  <script src="config.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="config.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
