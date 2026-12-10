@@ -1,7 +1,7 @@
 # Regras de Execução — Site Profissional da Todeschini
 
 > Regras permanentes para qualquer trabalho neste projeto. Em caso de conflito, a instrução mais recente do Mateus prevalece; depois disso, atualize este arquivo.
-> Última atualização: 2026-12-09
+> Última atualização: 2026-12-10
 
 ## 1. Fluxo de trabalho
 1. No início de cada tarefa, ler `REGISTRO.md` e `REGRAS.md`.
@@ -19,7 +19,8 @@
 ## 3. Estrutura técnica
 - **Frontend:** na v1.0, HTML, CSS e JS puro, sem frameworks. Na v2 (2026-12-10), a stack segue o prompt da nova interface (React + TypeScript com Vite); no Vite, `base: '/todeschini-pos-venda/'`.
 - **Publicação (2026-12-10):** GitHub Pages pelo workflow `.github/workflows/pages.yml` a cada push no `main`. Com `package.json`, roda `npm run build` e publica `dist/`; sem ele, publica a raiz. Em Settings > Pages, a origem é GitHub Actions.
-- **v2 em construção (2026-12-10):** o código da v1.0 saiu do repositório (fica no histórico, commit `e707ac0`, e no backup do Mateus). O repositório tem só `README.md`, `CLAUDE.md`, `index.html` provisório e `marca/` (logo e ícone do coração em SVG e PNG). Primeiro vem a nova interface, depois o novo sistema de dados. As regras de back-end, dados e fotos abaixo descrevem a v1.0 e valem até serem revistas.
+- **v2 em construção (2026-12-10):** o código da v1.0 saiu do repositório (fica no histórico, commit `e707ac0`, e no backup do Mateus). Primeiro vem a nova interface, depois o novo sistema de dados. As regras de back-end, dados e fotos abaixo descrevem a v1.0 e valem até serem revistas.
+- **Interface v2 (2026-12-10):** React + TypeScript (Vite) com dados de exemplo. A marca fica em `public/marca/`. Toda leitura e gravação passa por `src/dados/` (interface `Repositorio`; implementação escolhida em `src/dados/index.ts`); regras de negócio em funções puras em `src/regras/`. Interface otimista. Rotas por hash.
 - **Mobile-first**, pensado para uso no celular dos montadores.
 - **Back-end:** Google Apps Script publicado como Web App, na conta Google da empresa.
 - **Dados (2026-12-10):** arquivo `obras.json` no Google Drive, com as listas `clientes`, `montadores`, `obras`, `fotos`. Sem planilha. O Apps Script é só ponte, com operações genéricas (listar, inserir, atualizar, excluir, enviarFoto).
@@ -54,4 +55,5 @@
 | 2026-12-10 | Painel de visitas na obra, calendário próprio, status automático e pendências |
 | 2026-12-10 | Repositório limpo para a v2; código da v1.0 removido |
 | 2026-12-10 | Publicação pelo GitHub Actions; v2 com React + TypeScript (Vite) |
+| 2026-12-10 | Interface v2: camada de dados em `src/dados/`, regras em `src/regras/`, marca em `public/marca/` |
 | 2026-12-09 | Incluídas regras do Mateus: PR obrigatório e merge só com permissão, economia de tokens, estrutura técnica e repositório |

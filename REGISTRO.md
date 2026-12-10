@@ -1,0 +1,18 @@
+# Registro do projeto
+
+## Status
+v2: interface completa em React + TypeScript (Vite), rodando com dados de exemplo em memória (localStorage). Aguardando revisão e merge do PR.
+
+## Histórico
+- **2026-12-10** — Interface v2: acesso por senha, Obras (lista com filtros, busca e status), Obra (visitas, Visita feita, pendências, fotos por cômodo com fila de envio e visualizador), Nova obra (só computador), Agenda (dia no celular, grade da semana no computador), Ajustes (tema e cadastros de clientes e montadores). PWA com ícone do coração. Marca movida para `public/marca/`.
+
+## Decisões
+- Camada de dados única (`src/dados/`), trocável em `src/dados/index.ts`.
+- Status da obra calculado por `statusDaObra` (com testes), nunca gravado.
+- Rotas por hash para funcionar no GitHub Pages.
+- No modo de exemplo, se o localStorage encher, as fotos enviadas ficam salvas só com a miniatura.
+
+## Próximos passos
+- Escolher o banco real e escrever `repositorioBanco.ts`.
+- Autenticação real e envio de fotos para a nuvem.
+- Busca de endereço por CEP (ponto de encaixe `buscarCep`).

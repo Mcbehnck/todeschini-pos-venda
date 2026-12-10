@@ -2,21 +2,44 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Pós-venda Todeschini</title>
-<link rel="icon" href="marca/icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<meta name="theme-color" content="#f3efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pós-venda">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/marca/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png">
+<script>
+  // Aplica o tema antes de pintar, para a abertura não piscar.
+  (function () {
+    var t = 'sistema';
+    try { t = localStorage.getItem('tpv.tema') || 'sistema'; } catch (e) {}
+    var escuro = t === 'escuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  })();
+</script>
 <style>
-  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#f5f1ea;color:#2f3133;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-  img{width:min(260px,70vw);height:auto}
-  p{margin:0;font-size:1rem}
-  @media (prefers-color-scheme:dark){body{background:#1d1e20;color:#eeeae3}.logo-tema-escuro{display:block}.logo-tema-claro{display:none}}
-  .logo-tema-escuro{display:none}
+  html{background:#f3efe6}
+  html[data-tema=escuro]{background:#1d1f22}
+  #abertura{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:inherit;background:#f3efe6;transition:opacity .25s ease}
+  html[data-tema=escuro] #abertura{background:#1d1f22}
+  #abertura img{width:min(260px,64vw);height:auto}
+  #abertura .lg-escura{display:none}
+  html[data-tema=escuro] #abertura .lg-clara{display:none}
+  html[data-tema=escuro] #abertura .lg-escura{display:block}
+  #abertura.sumindo{opacity:0}
+  @media (prefers-reduced-motion: reduce){#abertura{transition:none}}
 </style>
 </head>
 <body>
-  <img class="logo-tema-claro" src="marca/logo.svg" alt="Todeschini">
-  <img class="logo-tema-escuro" src="marca/logo-clara.svg" alt="Todeschini">
-  <p>Nova versão em construção.</p>
+  <div id="abertura" aria-hidden="true">
+    <img class="lg-clara" src="/marca/logo.svg" alt="">
+    <img class="lg-escura" src="/marca/logo-clara.svg" alt="">
+  </div>
+  <div id="raiz"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
