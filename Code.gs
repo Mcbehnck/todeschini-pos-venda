@@ -70,7 +70,8 @@ function doPost(e) {
       criarObra: criarObra,
       enviarFoto: enviarFoto,
       atualizarStatus: atualizarStatus,
-      adicionarObservacao: adicionarObservacao
+      adicionarObservacao: adicionarObservacao,
+      excluirObra: excluirObra
     };
     if (!chaveValida(corpo.chave)) return erroChave();
     const fn = acoes[corpo.acao];
@@ -238,6 +239,31 @@ function adicionarObservacao(d) {
     const anterior = texto(atual.observacao);
     return { observacao: (anterior ? anterior + '\n' : '') + '[' + carimbo + '] ' + nova };
   });
+}
+
+/**
+ * Apaga a linha da obra na aba Obras e as linhas das fotos dela na aba Fotos.
+ * Os arquivos no Drive ficam onde estão.
+ */
+function excluirObra(d) {
+  const obraId = obrigatorio(d.obra_id, 'Obra');
+  const abaObras = obterAba('Obras');
+  const obras = abaObras.getDataRange().getValues();
+  const i = obras.findIndex((l, n) => n > 0 && String(l[0]).trim() === obraId);
+  if (i < 0) throw new Error('Obra não encontrada: ' + obraId);
+  abaObras.deleteRow(i + 1);
+
+  const abaFotos = obterAba('Fotos');
+  const fotos = abaFotos.getDataRange().getValues();
+  const col = fotos[0].map(normalizarCabecalho).indexOf('obra_id');
+  let removidas = 0;
+  if (col >= 0) {
+    // De baixo para cima, para os índices não mudarem durante a exclusão.
+    for (let n = fotos.length - 1; n > 0; n--) {
+      if (String(fotos[n][col]).trim() === obraId) { abaFotos.deleteRow(n + 1); removidas++; }
+    }
+  }
+  return { id: obraId, fotos_removidas: removidas };
 }
 
 /** Encontra a obra pelo id, aplica as mudanças e devolve a obra atualizada. */
