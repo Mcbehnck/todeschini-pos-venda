@@ -86,7 +86,7 @@ const modoDemo = () => !CONFIG.API_URL;
 async function buscarDados() {
   if (modoDemo()) return DADOS_EXEMPLO;
   const url = CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') +
-    'acao=listar&chave=' + encodeURIComponent(CONFIG.CHAVE || '');
+    'acao=listar&chave=' + encodeURIComponent(chaveSalva());
   let resp;
   try {
     resp = await fetch(url, { redirect: 'follow' });
@@ -95,13 +95,69 @@ async function buscarDados() {
   }
   if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
   const json = await resp.json();
-  if (!json.ok) throw new Error(mensagemErro(json, 'Erro ao ler a planilha'));
+  if (!json.ok) throw erroDaApi(json, 'Erro ao ler a planilha');
   return normalizar(json.dados);
 }
 
-function mensagemErro(json, padrao) {
-  if (json.codigo === 'chave') return json.erro + ' Confira a CHAVE no config.js e a propriedade CHAVE_ACESSO no Apps Script.';
-  return json.erro || padrao;
+function erroDaApi(json, padrao) {
+  const err = new Error(json.erro || padrao);
+  err.codigo = json.codigo || '';
+  return err;
+}
+
+// ---------- Senha ----------
+// A senha é digitada uma vez em cada celular e fica guardada nele (localStorage).
+// O Apps Script confere contra a propriedade CHAVE_ACESSO.
+
+const CHAVE_LOCAL = 'posvenda_senha';
+
+function chaveSalva() {
+  try { return localStorage.getItem(CHAVE_LOCAL) || ''; } catch (e) { return sessaoChave; }
+}
+let sessaoChave = '';
+function salvarChave(v) {
+  sessaoChave = v;
+  try { localStorage.setItem(CHAVE_LOCAL, v); } catch (e) { /* navegação privada: vale só nesta aba */ }
+}
+function limparChave() {
+  sessaoChave = '';
+  try { localStorage.removeItem(CHAVE_LOCAL); } catch (e) { /* nada */ }
+}
+
+function pedirSenha(msg) {
+  document.body.dataset.bloqueado = '1';
+  $('tela-senha').hidden = false;
+  mostrarEstado(null);
+  const f = $('form-senha');
+  f.querySelector('.erro-form').textContent = msg || '';
+  f.querySelector('button').disabled = false;
+  f.querySelector('button').textContent = 'Entrar';
+  $('titulo').textContent = 'Entrar';
+  f.elements.senha.value = '';
+  f.elements.senha.focus();
+}
+
+function liberar() {
+  delete document.body.dataset.bloqueado;
+  $('tela-senha').hidden = true;
+}
+
+function entrar(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const senha = f.elements.senha.value.trim();
+  if (!senha) { f.querySelector('.erro-form').textContent = 'Digite a senha.'; return; }
+  f.querySelector('button').disabled = true;
+  f.querySelector('button').textContent = 'Entrando...';
+  salvarChave(senha);
+  carregar();
+}
+
+function sair() {
+  limparChave();
+  dados = { clientes: [], montadores: [], obras: [], fotos: [] };
+  location.hash = '';
+  pedirSenha();
 }
 
 // Garante listas e ids como texto (a planilha pode devolver números).
@@ -136,13 +192,25 @@ function mostrarEstado(tipo, msg) {
 async function carregar() {
   const botao = $('btn-atualizar');
   botao.disabled = true;
+  if (!modoDemo() && !chaveSalva()) { botao.disabled = false; pedirSenha(); return; }
   mostrarEstado('carregando', 'Carregando obras...');
   try {
     dados = await buscarDados();
+    liberar();
     preencherFiltros();
     mostrarEstado(null);
     rotear();
   } catch (err) {
+    if (err.codigo === 'chave') {
+      limparChave();
+      pedirSenha('Senha incorreta. Confira com o responsável.');
+      return;
+    }
+    if ($('tela-senha').hidden === false) {
+      // Falha de rede na hora de entrar: continua na tela de senha.
+      pedirSenha('Não foi possível conferir a senha. ' + err.message);
+      return;
+    }
     mostrarEstado('erro', 'Não foi possível carregar os dados. ' + err.message);
   } finally {
     botao.disabled = false;
@@ -159,7 +227,7 @@ async function enviar(acao, payload) {
     resp = await fetch(CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ acao: acao, dados: payload, chave: CONFIG.CHAVE }),
+      body: JSON.stringify({ acao: acao, dados: payload, chave: chaveSalva() }),
       redirect: 'follow'
     });
   } catch (e) {
@@ -167,7 +235,13 @@ async function enviar(acao, payload) {
   }
   if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
   const json = await resp.json();
-  if (!json.ok) throw new Error(mensagemErro(json, 'Erro ao salvar'));
+  if (!json.ok) {
+    if (json.codigo === 'chave') {
+      limparChave();
+      pedirSenha('A senha foi alterada. Digite a nova senha.');
+    }
+    throw erroDaApi(json, 'Erro ao salvar');
+  }
   return json.item;
 }
 
@@ -730,6 +804,7 @@ function lerRota() {
 
 function rotear() {
   fecharFoto();
+  if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
   ['lista', 'obra', 'novo', 'form'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
   $('btn-voltar').hidden = r.tela === 'lista';
@@ -749,6 +824,8 @@ function iniciar() {
   $('btn-tentar').addEventListener('click', carregar);
   configurarCadastros();
   configurarFotos();
+  $('form-senha').addEventListener('submit', entrar);
+  $('btn-sair').addEventListener('click', sair);
   $('form-obs').addEventListener('submit', salvarObservacao);
   $('btn-novo').addEventListener('click', () => { location.hash = '#novo'; });
   $('btn-voltar').addEventListener('click', () => { location.hash = lerRota().voltar; });
