@@ -20,6 +20,11 @@ const CAMINHOS: Record<string, string> = {
   relogio: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   pessoa: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   foto: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  filtro: 'M3 5h18l-7 8v6l-4 2v-8z',
+  lista: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+  quadro: 'M3 4h5v16H3zM10 4h5v11h-5zM17 4h4v14h-4z',
+  cartoes: 'M4 4h16v7H4zM4 13h16v7H4z',
+  ordenar: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4',
   recarregar: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
 };
 
