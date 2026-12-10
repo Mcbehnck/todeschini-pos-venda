@@ -496,7 +496,7 @@ function renderLista() {
       ]),
       el('span', { class: 'status', 'data-status': o.status, texto: o.status })
     ]);
-    ul.appendChild(el('li', {}, [botao]));
+    ul.appendChild(el('li', { style: '--i:' + Math.min(ul.children.length, 10) }, [botao]));
   });
 
   $('contador').textContent = obras.length + (obras.length === 1 ? ' obra' : ' obras');
