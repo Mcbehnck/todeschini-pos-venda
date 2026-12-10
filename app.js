@@ -54,7 +54,7 @@ const DADOS_EXEMPLO = {
 // ---------- Estado ----------
 
 let dados = { clientes: [], montadores: [], obras: [], fotos: [] };
-const filtros = { montador: '', cliente: '', status: '' };
+const filtros = { status: '' };
 
 const $ = (id) => document.getElementById(id);
 
@@ -77,8 +77,6 @@ function dataRelativa(iso) {
   if (dia === deslocar(-1)) return 'Ontem';
   return formatarData(dia);
 }
-
-const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 function el(tag, attrs, filhos) {
   const n = document.createElement(tag);
@@ -209,7 +207,6 @@ async function carregar() {
   try {
     dados = await buscarDados();
     liberar();
-    preencherFiltros();
     mostrarEstado(null);
     rotear();
     if (botao.dataset.clicado) { delete botao.dataset.clicado; avisar('Dados atualizados'); }
@@ -373,7 +370,6 @@ async function salvarForm(ev) {
   try {
     const item = normalizar({ [LISTAS[tipo]]: [await enviar(ACOES[tipo], payload)] })[LISTAS[tipo]][0];
     dados[LISTAS[tipo]].push(item);
-    preencherFiltros();
     f.reset();
     f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
     avisar(SUCESSO[tipo]);
@@ -388,7 +384,7 @@ async function salvarForm(ev) {
     } else if (tipo === 'obra') {
       location.hash = '#obra/' + encodeURIComponent(item.id);
     } else {
-      location.hash = '#novo';
+      location.hash = '#ajustes';
     }
   } catch (err) {
     erro.textContent = 'Não foi possível salvar. ' + err.message;
@@ -418,35 +414,17 @@ function preencherOpcoes(select, itens) {
   select.value = itens.some((i) => i.id === atual) ? atual : '';
 }
 
-function preencherFiltros() {
-  preencherOpcoes($('filtro-montador'), dados.montadores);
-  preencherOpcoes($('filtro-cliente'), dados.clientes);
-  filtros.montador = $('filtro-montador').value;
-  filtros.cliente = $('filtro-cliente').value;
-}
-
 function configurarFiltros() {
-  const selMont = $('filtro-montador');
-  const selCli = $('filtro-cliente');
   const chips = $('filtro-status');
-  ['', ...STATUS].forEach((s) => {
+  ['', ...STATUS].forEach((st) => {
     chips.appendChild(el('button', {
       type: 'button',
       class: 'chip',
-      'data-valor': s,
-      'aria-pressed': String(s === filtros.status),
-      texto: s || 'Todos',
-      onclick: () => { filtros.status = s; atualizarChips(); renderLista(); }
+      'data-valor': st,
+      'aria-pressed': String(st === filtros.status),
+      texto: st || 'Todas',
+      onclick: () => { filtros.status = st; atualizarChips(); renderLista(); }
     }));
-  });
-
-  selMont.addEventListener('change', () => { filtros.montador = selMont.value; renderLista(); });
-  selCli.addEventListener('change', () => { filtros.cliente = selCli.value; renderLista(); });
-  $('btn-limpar').addEventListener('click', () => {
-    filtros.montador = filtros.cliente = filtros.status = '';
-    selMont.value = selCli.value = '';
-    atualizarChips();
-    renderLista();
   });
 }
 
@@ -459,9 +437,7 @@ function atualizarChips() {
 function obrasFiltradas() {
   return dados.obras
     .filter((o) =>
-      (!filtros.montador || o.montador_id === filtros.montador) &&
-      (!filtros.cliente || o.cliente_id === filtros.cliente) &&
-      (!filtros.status || o.status === filtros.status))
+      !filtros.status || o.status === filtros.status)
     .sort((a, b) => String(b.data).localeCompare(String(a.data)));
 }
 
@@ -475,104 +451,32 @@ function renderLista() {
     const montador = porId(dados.montadores, o.montador_id);
     const qtdFotos = dados.fotos.filter((f) => f.obra_id === o.id).length;
 
+    const fotos = dados.fotos.filter((f) => f.obra_id === o.id)
+      .sort((a, b) => String(b.data_hora).localeCompare(String(a.data_hora)));
+    const miniatura = fotos.length
+      ? el('img', { class: 'item-foto', src: urlImagem(fotos[0].url_drive, 240), alt: '', loading: 'lazy' })
+      : el('span', { class: 'item-foto item-sem-foto', 'aria-hidden': 'true' });
+    if (!fotos.length) miniatura.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
     const botao = el('button', {
       type: 'button',
       class: 'item-obra',
       'data-status': o.status,
       onclick: () => { location.hash = '#obra/' + encodeURIComponent(o.id); }
     }, [
-      el('div', { class: 'item-linha' }, [
+      miniatura,
+      el('span', { class: 'item-meio' }, [
         el('span', { class: 'item-cliente', texto: cliente ? cliente.nome : '(cliente removido)' }),
-        el('span', { class: 'status', 'data-status': o.status, texto: o.status })
+        el('span', { class: 'item-info', texto: montador ? montador.nome : 'Sem montador' }),
+        el('span', { class: 'item-data', texto: dataRelativa(o.data) + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
       ]),
-      el('div', {
-        class: 'item-info',
-        texto: dataRelativa(o.data) + ' · ' + (montador ? montador.nome : 'Sem montador') +
-          (qtdFotos ? ' · ' + qtdFotos + (qtdFotos > 1 ? ' fotos' : ' foto') : '')
-      })
+      el('span', { class: 'status', 'data-status': o.status, texto: o.status })
     ]);
     ul.appendChild(el('li', {}, [botao]));
   });
 
   $('contador').textContent = obras.length + (obras.length === 1 ? ' obra' : ' obras');
-  $('subtitulo').textContent = $('contador').textContent;
   $('lista-vazia').hidden = obras.length > 0;
-}
-
-// ---------- Resumo ----------
-
-function abrirLista(status) {
-  filtros.status = status || '';
-  filtros.montador = filtros.cliente = '';
-  $('filtro-montador').value = $('filtro-cliente').value = '';
-  atualizarChips();
-  location.hash = '#obras';
-}
-
-function renderResumo() {
-  const hoje = hojeISO();
-  const mes = hoje.slice(0, 7);
-  $('subtitulo').textContent = MESES[Number(mes.slice(5)) - 1] + ' ' + mes.slice(0, 4);
-
-  const doMes = dados.obras.filter((o) => String(o.data).slice(0, 7) === mes);
-  const concluidas = doMes.filter((o) => o.status === 'Concluída').length;
-  $('res-total').textContent = doMes.length;
-  $('res-abertas').textContent = doMes.length - concluidas;
-  $('res-concluidas').textContent = concluidas;
-
-  // Barras por status (todas as obras)
-  const total = dados.obras.length || 1;
-  const ul = $('res-status');
-  ul.innerHTML = '';
-  STATUS.forEach((st) => {
-    const qtd = dados.obras.filter((o) => o.status === st).length;
-    const pct = Math.round((qtd / total) * 100);
-    ul.appendChild(el('li', {}, [el('button', {
-      type: 'button', class: 'barra-status', 'data-status': st, onclick: () => abrirLista(st)
-    }, [
-      el('span', { class: 'barra-nome', texto: st }),
-      el('span', { class: 'barra-pct', texto: pct + '%' }),
-      el('span', { class: 'anel', style: '--pct:' + pct, texto: String(qtd) }),
-      el('span', { class: 'barra-trilho' }, [el('span', { style: 'width:' + pct + '%' })])
-    ])]));
-  });
-
-  // Próximas: a partir de hoje, sem as concluídas
-  const proximas = dados.obras
-    .filter((o) => o.status !== 'Concluída' && String(o.data).slice(0, 10) >= hoje)
-    .sort((a, b) => String(a.data).localeCompare(String(b.data)))
-    .slice(0, 5);
-  const lp = $('res-proximas');
-  lp.innerHTML = '';
-  proximas.forEach((o) => {
-    const c = porId(dados.clientes, o.cliente_id) || {};
-    const m = porId(dados.montadores, o.montador_id);
-    lp.appendChild(el('li', {}, [el('a', { href: '#obra/' + encodeURIComponent(o.id), 'data-status': o.status }, [
-      el('span', { class: 'prox-data', texto: dataRelativa(o.data) }),
-      el('span', { class: 'prox-meio' }, [
-        el('strong', { texto: c.nome || '(cliente removido)' }),
-        el('small', { texto: m ? m.nome : 'Sem montador' })
-      ]),
-      el('span', { class: 'ponto' })
-    ])]));
-  });
-  $('res-proximas-vazia').hidden = proximas.length > 0;
-
-  // Alertas
-  const pend = dados.obras.filter((o) => o.status === 'Pendência').length;
-  const atrasadas = dados.obras.filter((o) => o.status === 'Agendada' && String(o.data).slice(0, 10) < hoje).length;
-  const deHoje = dados.obras.filter((o) => String(o.data).slice(0, 10) === hoje && o.status !== 'Concluída').length;
-  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
-  const itens = [];
-  if (deHoje) itens.push({ tipo: 'hoje', texto: plural(deHoje, 'obra marcada para hoje', 'obras marcadas para hoje'), acao: () => abrirLista('') });
-  if (pend) itens.push({ tipo: 'pendencia', texto: plural(pend, 'obra com pendência', 'obras com pendência'), acao: () => abrirLista('Pendência') });
-  if (atrasadas) itens.push({ tipo: 'atraso', texto: plural(atrasadas, 'obra agendada com data passada', 'obras agendadas com data passada'), acao: () => abrirLista('Agendada') });
-  const box = $('res-alertas');
-  box.innerHTML = '';
-  if (!itens.length) box.appendChild(el('p', { class: 'vazio', texto: 'Tudo em dia.' }));
-  itens.forEach((i) => box.appendChild(el('button', { type: 'button', class: 'alerta alerta-' + i.tipo, onclick: i.acao }, [
-    el('span', { class: 'alerta-icone', texto: '!' }), el('span', { texto: i.texto })
-  ])));
 }
 
 // ---------- Tela da obra ----------
@@ -580,7 +484,7 @@ function renderResumo() {
 function renderObra(id) {
   const o = porId(dados.obras, id);
   if (!o) {
-    if (dados.obras.length) location.hash = '#obras'; // id inexistente: volta para a lista
+    if (dados.obras.length) location.hash = ''; // id inexistente: volta para a lista
     return;
   }
   const cliente = porId(dados.clientes, o.cliente_id) || {};
@@ -881,43 +785,34 @@ function fecharFoto() {
 
 // ---------- Navegação ----------
 
-// Rotas: "" resumo | #obras | #ajustes | #obra/ID | #novo | #novo/(obra|cliente|montador)[/obra]
-const ABAS = ['resumo', 'lista', 'novo', 'ajustes'];
-const TITULOS = { resumo: 'Resumo', lista: 'Obras', obra: 'Obra', novo: 'Cadastros', ajustes: 'Ajustes' };
-let abaAnterior = { tela: 'resumo', hash: '' }; // para onde o "voltar" leva a partir da obra
+// Rotas: "" lista | #ajustes | #obra/ID | #novo/(obra|cliente|montador)[/obra]
+const ABAS = ['lista', 'ajustes'];
+const TITULOS = { lista: 'Obras', obra: 'Obra', ajustes: 'Ajustes' };
 
 function lerRota() {
   const h = location.hash;
   let m = h.match(/^#obra\/(.+)$/);
-  if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: abaAnterior.hash };
-  if (h === '#obras') return { tela: 'lista' };
-  if (h === '#ajustes') return { tela: 'ajustes' };
-  if (h === '#novo') return { tela: 'novo' };
+  if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
+  if (h === '#ajustes' || h === '#novo') return { tela: 'ajustes' };
   m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
-  if (m) {
-    const voltar = m[2] ? '#novo/' + m[2] : m[1] === 'obra' ? abaAnterior.hash : '#novo';
-    return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: voltar };
-  }
-  return { tela: 'resumo' };
+  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#ajustes' };
+  return { tela: 'lista' };
 }
 
 function rotear() {
   fecharFoto();
-  if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; $('subtitulo').textContent = ''; return; }
+  if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
-  if (r.tela === 'resumo' || r.tela === 'lista') abaAnterior = { tela: r.tela, hash: location.hash };
-  ['resumo', 'lista', 'obra', 'novo', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
+  ['lista', 'obra', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
   $('btn-voltar').hidden = ABAS.includes(r.tela);
   $('titulo').textContent = r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
-  $('subtitulo').textContent = '';
-  const ativa = r.tela === 'obra' ? abaAnterior.tela : r.tela === 'form' && r.tipo !== 'obra' ? 'novo' : r.tela;
+  const ativa = r.tela === 'obra' ? 'lista' : r.tela === 'form' ? 'ajustes' : r.tela;
   document.querySelectorAll('#barra [data-aba]').forEach((a) => {
     if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
   else if (r.tela === 'lista') renderLista();
-  else if (r.tela === 'resumo') renderResumo();
   else if (r.tela === 'ajustes') {
     $('ajustes-origem').textContent = modoDemo()
       ? 'Modo demonstração: dados de exemplo.'
