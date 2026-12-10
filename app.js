@@ -974,18 +974,23 @@ function lerRota() {
   if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
   if (h === '#ajustes' || h === '#novo') return { tela: 'ajustes' };
   m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
-  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : '#ajustes' };
+  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : m[1] === 'obra' ? '' : '#ajustes' };
   return { tela: 'lista' };
 }
+
+// Cadastro de obras só no computador (tela larga).
+const NO_COMPUTADOR = window.matchMedia('(min-width: 900px)');
 
 function rotear() {
   fecharFoto();
   if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
+  if (r.tela === 'form' && !NO_COMPUTADOR.matches) { location.hash = ''; return; }
+  $('btn-nova-obra').hidden = r.tela !== 'lista';
   ['lista', 'obra', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
   $('btn-voltar').hidden = ABAS.includes(r.tela);
   $('titulo').textContent = r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
-  const ativa = r.tela === 'obra' ? 'lista' : r.tela === 'form' ? 'ajustes' : r.tela;
+  const ativa = r.tela === 'obra' || r.tela === 'form' ? 'lista' : r.tela;
   document.querySelectorAll('#barra [data-aba]').forEach((a) => {
     if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });

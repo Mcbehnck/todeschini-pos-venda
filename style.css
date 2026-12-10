@@ -72,6 +72,13 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   border: 1px solid var(--vermelho); color: var(--vermelho); padding: 2px 6px;
 }
 
+/* Nova obra: só no computador */
+.topo .btn-topo { flex: none; gap: 6px; min-height: 40px; padding: 8px 16px; margin-left: 12px; }
+/* No computador o topo acompanha a largura da lista, para o título alinhar com ela. */
+@media (min-width: 900px) { .topo { padding-left: calc((100% - 720px) / 2 + var(--margem)); padding-right: calc((100% - 720px) / 2 + var(--margem)); } }
+.btn-topo svg { width: 18px; height: 18px; stroke-width: 2.4; }
+@media (max-width: 899px) { .btn-topo { display: none !important; } }
+
 /* Abas inferiores */
 .barra {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
