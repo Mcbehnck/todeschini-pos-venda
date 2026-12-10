@@ -2,7 +2,13 @@
 // Os dados vêm da planilha pelo Web App (CONFIG.API_URL).
 // Sem API_URL configurada, o app roda em modo demonstração com os dados abaixo.
 
-const STATUS = ['Agendada', 'Em montagem', 'Pendência', 'Concluída'];
+// Status calculado pelas visitas feitas e pendências em aberto (ver statusObra).
+const STATUS = ['Aguardando vistoria', 'Obra com pendência', 'Liberada', 'Em montagem', 'Assistência', 'Concluída'];
+// Pendências encontradas antes da montagem são do cliente; depois, da montagem (assistência).
+const PENDENCIAS = {
+  cliente: ['Ponto hidráulico', 'Ponto elétrico', 'Gás', 'Piso', 'Pintura', 'Gesso ou forro', 'Medida diferente do projeto', 'Outro'],
+  montagem: ['Peça avariada', 'Peça faltando', 'Ajuste de porta ou gaveta', 'Acabamento', 'Outro']
+};
 const VISITAS = ['Vistoria pré-montagem', 'Entrega dos ambientes', 'Montagem dos ambientes', 'Vistoria pós-montagem', 'Entrega técnica'];
 const COMODOS = ['Cozinha', 'Sala', 'Quarto', 'Banheiro', 'Lavanderia', 'Área gourmet', 'Escritório'];
 
@@ -44,13 +50,21 @@ const DADOS_EXEMPLO = {
   ],
   visitas: [
     { id: 'V1', obra_id: 'O1', tipo: 'Vistoria pré-montagem', data: '2026-12-10', hora: '09:00', montador_id: 'M1', observacao: 'Conferir pontos elétricos da cozinha.' },
+    { id: 'V9', obra_id: 'O3', tipo: 'Vistoria pré-montagem', data: '2026-11-25', hora: '09:00', montador_id: 'M1', observacao: '', feita: '2026-11-25T10:00:00' },
+    { id: 'V10', obra_id: 'O3', tipo: 'Montagem dos ambientes', data: '2026-12-05', hora: '08:00', montador_id: 'M1', observacao: '', feita: '2026-12-05T17:00:00' },
+    { id: 'V11', obra_id: 'O5', tipo: 'Vistoria pré-montagem', data: '2026-12-03', hora: '14:00', montador_id: 'M2', observacao: '', feita: '2026-12-03T15:00:00' },
+    { id: 'V12', obra_id: 'O7', tipo: 'Vistoria pré-montagem', data: '2026-12-01', hora: '', montador_id: 'M1', observacao: '', feita: '2026-12-01T11:00:00' },
     { id: 'V2', obra_id: 'O1', tipo: 'Entrega dos ambientes', data: '2026-12-17', hora: '08:00', montador_id: '', observacao: '' },
     { id: 'V3', obra_id: 'O1', tipo: 'Montagem dos ambientes', data: '2026-12-18', hora: '08:00', montador_id: 'M1', observacao: '' },
-    { id: 'V4', obra_id: 'O2', tipo: 'Montagem dos ambientes', data: '2026-12-08', hora: '08:00', montador_id: 'M2', observacao: '' },
+    { id: 'V4', obra_id: 'O2', tipo: 'Montagem dos ambientes', data: '2026-12-08', hora: '08:00', montador_id: 'M2', observacao: '', feita: '2026-12-08T17:00:00' },
     { id: 'V5', obra_id: 'O2', tipo: 'Vistoria pós-montagem', data: '2026-12-15', hora: '14:00', montador_id: 'M2', observacao: '' },
     { id: 'V6', obra_id: 'O3', tipo: 'Vistoria pós-montagem', data: '2026-12-19', hora: '10:30', montador_id: 'M1', observacao: 'Trocar porta do aéreo.' },
-    { id: 'V7', obra_id: 'O5', tipo: 'Vistoria pré-montagem', data: '2026-12-12', hora: '', montador_id: 'M2', observacao: '' },
-    { id: 'V8', obra_id: 'O4', tipo: 'Entrega técnica', data: '2026-12-02', hora: '16:00', montador_id: 'M3', observacao: '' }
+    { id: 'V7', obra_id: 'O5', tipo: 'Vistoria pré-montagem', data: '2026-12-16', hora: '', montador_id: 'M2', observacao: 'Voltar para conferir o ponto de água.' },
+    { id: 'V8', obra_id: 'O4', tipo: 'Entrega técnica', data: '2026-12-02', hora: '16:00', montador_id: 'M3', observacao: '', feita: '2026-12-02T17:00:00' }
+  ],
+  pendencias: [
+    { id: 'P1', obra_id: 'O5', visita_id: 'V11', fase: 'cliente', tipo: 'Ponto hidráulico', descricao: 'Saída de água da lavanderia fora da medida.', aberta_em: '2026-12-03T15:00:00' },
+    { id: 'P2', obra_id: 'O3', visita_id: 'V10', fase: 'montagem', tipo: 'Peça avariada', descricao: 'Porta do armário aéreo. Aguardando reposição.', aberta_em: '2026-12-05T17:00:00' }
   ],
   fotos: [
     { id: 'F1', obra_id: 'O2', comodo: 'Quarto', url_drive: fotoExemplo('#8a6d4b', 'Closet - início'), data_hora: '2026-12-08T09:15:00', legenda: 'Closet - início' },
@@ -65,7 +79,7 @@ const DADOS_EXEMPLO = {
 
 // ---------- Estado ----------
 
-let dados = { clientes: [], montadores: [], obras: [], visitas: [], fotos: [] };
+let dados = { clientes: [], montadores: [], obras: [], visitas: [], pendencias: [], fotos: [] };
 const filtros = { status: '', busca: '' };
 
 const $ = (id) => document.getElementById(id);
@@ -199,7 +213,7 @@ function entrar(ev) {
 function sair() {
   limparChave();
   try { localStorage.removeItem(CACHE_LOCAL); } catch (e) { /* nada */ }
-  dados = { clientes: [], montadores: [], obras: [], visitas: [], fotos: [] };
+  dados = { clientes: [], montadores: [], obras: [], visitas: [], pendencias: [], fotos: [] };
   location.hash = '';
   pedirSenha();
 }
@@ -215,7 +229,8 @@ function normalizar(d) {
     clientes: lista(d && d.clientes).map((c) => texto(c, CAMPOS.clientes)),
     montadores: lista(d && d.montadores).map((m) => texto(m, CAMPOS.montadores)),
     obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato'])),
-    visitas: lista(d && d.visitas).map((v) => texto(v, ['id', 'obra_id', 'tipo', 'data', 'hora', 'montador_id', 'observacao'])),
+    visitas: lista(d && d.visitas).map((v) => texto(v, ['id', 'obra_id', 'tipo', 'data', 'hora', 'montador_id', 'observacao', 'feita'])),
+    pendencias: lista(d && d.pendencias).map((x) => texto(x, ['id', 'obra_id', 'visita_id', 'fase', 'tipo', 'descricao', 'aberta_em', 'resolvida_em'])),
     fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'comodo', 'url_drive', 'data_hora', 'legenda']))
   };
 }
@@ -337,7 +352,7 @@ function gravarDemo(acao, d) {
       url_drive: 'data:image/jpeg;base64,' + d.base64, data_hora: agoraISO()
     });
   }
-  const prefixos = { clientes: 'C', montadores: 'M', obras: 'O', visitas: 'V' };
+  const prefixos = { clientes: 'C', montadores: 'M', obras: 'O', visitas: 'V', pendencias: 'P' };
   return espera(Object.assign({ id: novoId(d.colecao, prefixos[d.colecao]) }, d.item));
 }
 
@@ -501,7 +516,6 @@ async function salvarForm(ev) {
   botao.textContent = 'Salvando...';
   try {
     const lista = LISTAS[tipo];
-    if (tipo === 'obra' && !payload.status) payload.status = 'Agendada';
     const primeiraVisita = tipo === 'obra' && !editando
       ? { tipo: payload.visita_tipo, data: payload.data, hora: payload.visita_hora, montador_id: payload.montador_id, observacao: '' }
       : null;
@@ -548,8 +562,6 @@ async function salvarForm(ev) {
 }
 
 function configurarCadastros() {
-  const status = $('form-obra').elements.status;
-  STATUS.forEach((s) => status.appendChild(el('option', { value: s, texto: s })));
   const tipo = $('form-obra').elements.visita_tipo;
   VISITAS.forEach((v) => tipo.appendChild(el('option', { value: v, texto: v })));
   preencherHoras($('form-obra').elements.visita_hora);
@@ -644,7 +656,7 @@ function obrasFiltradas(ignorarStatus) {
   const termo = semAcento(filtros.busca.trim());
   return dados.obras
     .filter((o) =>
-      (ignorarStatus || !filtros.status || o.status === filtros.status) &&
+      (ignorarStatus || !filtros.status || statusObra(o) === filtros.status) &&
       (!termo || textoBusca(o).includes(termo)))
     .sort((a, b) => String(dataReferencia(b)).localeCompare(String(dataReferencia(a))));
 }
@@ -658,7 +670,7 @@ function renderLista(animar) {
   const rota = lerRota();
   const todas = obrasFiltradas(true);
   document.querySelectorAll('#filtro-status .chip').forEach((b) => {
-    const n = b.dataset.valor ? todas.filter((o) => o.status === b.dataset.valor).length : todas.length;
+    const n = b.dataset.valor ? todas.filter((o) => statusObra(o) === b.dataset.valor).length : todas.length;
     b.querySelector('.chip-qtd').textContent = n;
   });
 
@@ -678,7 +690,7 @@ function renderLista(animar) {
     const botao = el('button', {
       type: 'button',
       class: 'item-obra',
-      'data-status': o.status,
+      'data-status': statusObra(o),
       'aria-current': rota.tela === 'obra' && rota.id === o.id ? 'true' : null,
       onclick: () => { location.hash = '#obra/' + encodeURIComponent(o.id); }
     }, [
@@ -689,7 +701,7 @@ function renderLista(animar) {
         visita ? el('span', { class: 'item-visita', texto: visita.tipo }) : null,
         el('span', { class: 'item-data', texto: dataRelativa(visita ? visita.data : o.data) + (visita && visita.hora ? ' às ' + visita.hora : '') + (fotos.length ? ' · ' + fotos.length + (fotos.length > 1 ? ' fotos' : ' foto') : '') })
       ]),
-      el('span', { class: 'status', 'data-status': o.status, texto: o.status })
+      el('span', { class: 'status', 'data-status': statusObra(o), texto: statusObra(o) })
     ]);
     ul.appendChild(el('li', { style: '--i:' + Math.min(ul.children.length, 10) }, [botao]));
   });
@@ -741,6 +753,7 @@ async function excluirObra() {
     dados.obras = dados.obras.filter((x) => x.id !== o.id);
     dados.fotos = dados.fotos.filter((f) => f.obra_id !== o.id);
     dados.visitas = dados.visitas.filter((v) => v.obra_id !== o.id);
+    dados.pendencias = dados.pendencias.filter((x) => x.obra_id !== o.id);
     guardarCache();
     location.hash = '';
     avisar('Obra excluída');
@@ -820,6 +833,7 @@ function renderObra(id) {
   $('obra-comodos').textContent = o.comodos || '-';
   $('obra-contrato').textContent = o.data_contrato ? formatarData(o.data_contrato) : '-';
   renderVisitas(o);
+  renderPendencias(o);
   renderStatus(o);
   renderObservacoes(o);
 
@@ -869,19 +883,11 @@ function renderGaleria() {
 // ---------- Status e observações ----------
 
 function renderStatus(o) {
-  const box = $('status-opcoes');
-  box.innerHTML = '';
-  STATUS.forEach((s) => {
-    const b = el('button', {
-      type: 'button', class: 'status-opcao', 'data-status': s,
-      'aria-pressed': String(o.status === s), texto: s,
-      onclick: () => mudarStatus(o.id, s)
-    });
-    box.appendChild(b);
-  });
   const st = $('obra-status');
-  st.textContent = o.status;
-  st.dataset.status = o.status;
+  const atual = statusObra(o);
+  st.textContent = atual;
+  st.dataset.status = atual;
+  $('status-motivo').textContent = motivoStatus(o);
 }
 
 // Troca a obra na lista local pela versão devolvida pelo servidor.
@@ -890,30 +896,6 @@ function substituirObra(nova) {
   const i = dados.obras.findIndex((x) => x.id === obra.id);
   if (i >= 0) dados.obras[i] = obra;
   return obra;
-}
-
-// Muda na tela na hora e salva em segundo plano; se falhar, volta ao anterior.
-async function mudarStatus(obraId, status) {
-  const o = porId(dados.obras, obraId);
-  if (!o || o.status === status) return;
-  const anterior = o.status;
-  o.status = status;
-  renderStatus(o);
-  atualizarPainel();
-  guardarCache();
-  avisar('Status: ' + status);
-  try {
-    const nova = await enviar('atualizar', { colecao: 'obras', id: obraId, campos: { status: status } });
-    if (o.status === status) substituirObra(nova); // outra troca rápida pode ter vindo depois
-    guardarCache();
-  } catch (err) {
-    if (o.status === status) o.status = anterior;
-    guardarCache();
-    avisar('Não foi possível mudar o status. ' + err.message);
-  } finally {
-    if (obraAtual === obraId) renderStatus(porId(dados.obras, obraId));
-    atualizarPainel();
-  }
 }
 
 // Cada linha "[dd/mm/aaaa hh:mm] texto" vira um item com a data em destaque.
@@ -1302,11 +1284,10 @@ function visitasDaObra(obraId) {
   return dados.visitas.filter((v) => v.obra_id === obraId).sort(ordemVisita);
 }
 
-// Próxima visita (de hoje em diante) ou, se não houver, a última que já passou.
+// Próxima visita ainda não feita ou, se não houver, a última.
 function visitaDestaque(o) {
   const vs = visitasDaObra(o.id);
-  const hoje = hojeIsoLocal();
-  return vs.find((v) => v.data >= hoje) || vs[vs.length - 1] || null;
+  return vs.find((v) => !v.feita) || vs[vs.length - 1] || null;
 }
 
 function dataReferencia(o) {
@@ -1317,17 +1298,28 @@ function dataReferencia(o) {
 function renderVisitas(o) {
   const vs = visitasDaObra(o.id);
   const hoje = hojeIsoLocal();
-  const futuras = vs.filter((v) => v.data >= hoje);
-  const passadas = vs.filter((v) => v.data < hoje).reverse();
-  const prox = futuras[0];
+  const agendadas = vs.filter((v) => !v.feita);
+  const feitas = vs.filter((v) => v.feita).reverse();
+  const prox = agendadas[0];
   $('obra-data').textContent = prox
     ? dataComSemana(prox.data) + (prox.hora ? ' às ' + prox.hora : '') + ' · ' + prox.tipo
     : 'Nenhuma agendada';
 
-  const item = (v, passada) => {
+  const item = (v) => {
     const d = dataDeIso(v.data);
     const m = porId(dados.montadores, v.montador_id);
-    return el('li', { class: 'visita' + (passada ? ' visita-passada' : '') }, [
+    const atrasada = !v.feita && v.data < hoje;
+    const info = [dataRelativa(v.data), v.hora, m ? m.nome : 'Sem montador'];
+    const acoes = v.feita
+      ? [el('button', { type: 'button', class: 'link-mini', onclick: () => desfazerVisita(v.id) }, ['Desfazer'])]
+      : [
+        el('button', { type: 'button', class: 'btn btn-mini btn-feita', onclick: () => abrirPendencias(o.id, v.id) }, ['Visita feita']),
+        el('button', { type: 'button', class: 'btn-icone', 'aria-label': 'Alterar visita', title: 'Alterar', onclick: () => abrirVisita(o.id, v.id) },
+          [iconeSvg('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4')]),
+        el('button', { type: 'button', class: 'btn-icone btn-icone-perigo', 'aria-label': 'Excluir visita', title: 'Excluir', onclick: () => excluirVisita(v.id) },
+          [iconeSvg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')])
+      ];
+    return el('li', { class: 'visita' + (v.feita ? ' visita-feita' : '') + (atrasada ? ' visita-atrasada' : '') }, [
       el('span', { class: 'visita-dia', 'aria-hidden': 'true' }, [
         el('small', { texto: DIAS_CURTOS[d.getDay()] }),
         el('b', { texto: String(d.getDate()).padStart(2, '0') }),
@@ -1335,29 +1327,214 @@ function renderVisitas(o) {
       ]),
       el('span', { class: 'visita-meio' }, [
         el('span', { class: 'visita-tipo', texto: v.tipo }),
-        el('span', { class: 'visita-info', texto: [dataRelativa(v.data), v.hora, m ? m.nome : 'Sem montador'].filter(Boolean).join(' · ') }),
+        el('span', { class: 'visita-info', texto: info.filter(Boolean).join(' · ') }),
+        atrasada ? el('span', { class: 'visita-alerta', texto: 'Data passou. Marque como feita ou altere a data.' }) : null,
         v.observacao ? el('span', { class: 'visita-obs', texto: v.observacao }) : null
       ]),
-      el('span', { class: 'visita-acoes' }, [
-        el('button', { type: 'button', class: 'btn-icone', 'aria-label': 'Alterar visita', title: 'Alterar', onclick: () => abrirVisita(o.id, v.id) },
-          [iconeSvg('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4')]),
-        el('button', { type: 'button', class: 'btn-icone btn-icone-perigo', 'aria-label': 'Excluir visita', title: 'Excluir', onclick: () => excluirVisita(v.id) },
-          [iconeSvg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')])
-      ])
+      el('span', { class: 'visita-acoes' }, acoes)
     ]);
   };
 
   const ul = $('visitas-lista');
   ul.innerHTML = '';
-  futuras.forEach((v) => ul.appendChild(item(v, false)));
-  if (!futuras.length) ul.appendChild(el('li', { class: 'visita-vazia', texto: 'Nenhuma visita agendada.' }));
+  agendadas.forEach((v) => ul.appendChild(item(v)));
+  if (!agendadas.length) ul.appendChild(el('li', { class: 'visita-vazia', texto: 'Nenhuma visita agendada.' }));
 
-  const ant = $('visitas-anteriores');
-  ant.hidden = !passadas.length;
-  $('qtd-anteriores').textContent = passadas.length;
+  $('visitas-anteriores').hidden = !feitas.length;
+  $('qtd-anteriores').textContent = feitas.length;
   const ula = $('visitas-lista-ant');
   ula.innerHTML = '';
-  passadas.forEach((v) => ula.appendChild(item(v, true)));
+  feitas.forEach((v) => ula.appendChild(item(v)));
+}
+
+// ---------- Status automático ----------
+
+const pendenciasAbertas = (obraId) => dados.pendencias.filter((x) => x.obra_id === obraId && !x.resolvida_em);
+
+// Status vem das visitas feitas e das pendências em aberto, nesta ordem de prioridade.
+function statusObra(o) {
+  const feitas = new Set(dados.visitas.filter((v) => v.obra_id === o.id && v.feita).map((v) => v.tipo));
+  const abertas = pendenciasAbertas(o.id);
+  const temVisita = dados.visitas.some((v) => v.obra_id === o.id);
+  if (abertas.some((x) => x.fase === 'montagem')) return 'Assistência';
+  if (abertas.length) return 'Obra com pendência';
+  if (feitas.has('Entrega técnica')) return 'Concluída';
+  if (feitas.has('Montagem dos ambientes') || feitas.has('Vistoria pós-montagem')) return 'Em montagem';
+  if (feitas.has('Vistoria pré-montagem') || feitas.has('Entrega dos ambientes')) return 'Liberada';
+  if (!temVisita) {
+    // Obras antigas, de antes das visitas: aproveita o status que foi marcado à mão.
+    const antigo = { 'Concluída': 'Concluída', 'Em montagem': 'Em montagem', 'Pendência': 'Obra com pendência' }[o.status];
+    if (antigo) return antigo;
+  }
+  return 'Aguardando vistoria';
+}
+
+function motivoStatus(o) {
+  const abertas = pendenciasAbertas(o.id);
+  const st = statusObra(o);
+  if (abertas.length) return abertas.length + (abertas.length > 1 ? ' pendências em aberto.' : ' pendência em aberto.');
+  return {
+    'Aguardando vistoria': 'Falta fazer a vistoria pré-montagem.',
+    'Liberada': 'Vistoria feita, sem pendências. Pronta para entrega e montagem.',
+    'Em montagem': 'Montagem iniciada. Conclui com a entrega técnica.',
+    'Concluída': 'Entrega técnica feita.'
+  }[st] || '';
+}
+
+// ---------- Pendências ----------
+
+// Fase da pendência pelo andamento da obra: antes da montagem é do cliente.
+function faseDaObra(obraId, visitaId) {
+  const v = visitaId ? porId(dados.visitas, visitaId) : null;
+  const tiposPos = ['Montagem dos ambientes', 'Vistoria pós-montagem', 'Entrega técnica'];
+  if (v) return tiposPos.includes(v.tipo) ? 'montagem' : 'cliente';
+  const montou = dados.visitas.some((x) => x.obra_id === obraId && x.feita && tiposPos.includes(x.tipo));
+  return montou ? 'montagem' : 'cliente';
+}
+
+function renderPendencias(o) {
+  const todas = dados.pendencias.filter((x) => x.obra_id === o.id);
+  const abertas = todas.filter((x) => !x.resolvida_em).sort((a, b) => a.aberta_em.localeCompare(b.aberta_em));
+  const resolvidas = todas.filter((x) => x.resolvida_em).sort((a, b) => b.resolvida_em.localeCompare(a.resolvida_em));
+  const item = (x) => el('li', { class: 'pendencia' + (x.resolvida_em ? ' pendencia-ok' : '') }, [
+    el('span', { class: 'pendencia-meio' }, [
+      el('span', { class: 'pendencia-tipo' }, [x.tipo, el('small', { texto: x.fase === 'montagem' ? 'Montagem' : 'Cliente' })]),
+      x.descricao ? el('span', { class: 'pendencia-desc', texto: x.descricao }) : null,
+      el('span', { class: 'pendencia-data', texto: x.resolvida_em ? 'Resolvida em ' + formatarData(x.resolvida_em) : 'Desde ' + formatarData(x.aberta_em) })
+    ]),
+    x.resolvida_em
+      ? el('button', { type: 'button', class: 'link-mini', onclick: () => resolverPendencia(x.id, '') }, ['Reabrir'])
+      : el('button', { type: 'button', class: 'btn btn-sec btn-mini', onclick: () => resolverPendencia(x.id, agoraISO()) }, ['Resolvida'])
+  ]);
+  const ul = $('pendencias-lista');
+  ul.innerHTML = '';
+  abertas.forEach((x) => ul.appendChild(item(x)));
+  if (!abertas.length) ul.appendChild(el('li', { class: 'visita-vazia', texto: 'Nenhuma pendência em aberto.' }));
+  $('pendencias-resolvidas').hidden = !resolvidas.length;
+  $('qtd-resolvidas').textContent = resolvidas.length;
+  const ulr = $('pendencias-lista-ok');
+  ulr.innerHTML = '';
+  resolvidas.forEach((x) => ulr.appendChild(item(x)));
+}
+
+// Redesenha o que depende de visitas e pendências.
+function atualizarObra(obraId) {
+  if (obraAtual === obraId) {
+    const o = porId(dados.obras, obraId);
+    renderVisitas(o);
+    renderPendencias(o);
+    renderStatus(o);
+  }
+  atualizarPainel();
+}
+
+// Janela "Visita feita" (com visitaId) ou "Nova pendência" (sem).
+function abrirPendencias(obraId, visitaId) {
+  const f = $('form-pendencias');
+  const v = visitaId ? porId(dados.visitas, visitaId) : null;
+  const fase = faseDaObra(obraId, visitaId);
+  f.reset();
+  f.querySelector('.erro-form').textContent = '';
+  f.dataset.obra = obraId;
+  f.dataset.visita = visitaId || '';
+  f.dataset.fase = fase;
+  $('pend-titulo').textContent = v ? 'Visita feita' : 'Nova pendência';
+  $('pend-resumo').textContent = v ? v.tipo + ' · ' + dataComSemana(v.data) : '';
+  $('pend-resumo').hidden = !v;
+  $('pend-pergunta').textContent = v ? 'Encontrou alguma pendência? Marque as que houver.' : 'Marque o que está pendente.';
+  const box = $('pend-tipos');
+  box.innerHTML = '';
+  PENDENCIAS[fase].forEach((t) => box.appendChild(el('button', {
+    type: 'button', 'aria-pressed': 'false', 'data-tipo': t, texto: t,
+    onclick: (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); atualizarBotaoPend(); }
+  })));
+  atualizarBotaoPend();
+  $('dialogo-pendencias').hidden = false;
+}
+
+function atualizarBotaoPend() {
+  const f = $('form-pendencias');
+  const n = f.querySelectorAll('#pend-tipos [aria-pressed="true"]').length;
+  const visita = !!f.dataset.visita;
+  f.querySelector('button[type="submit"]').textContent = visita
+    ? (n ? 'Confirmar com ' + n + (n > 1 ? ' pendências' : ' pendência') : 'Confirmar sem pendências')
+    : 'Registrar';
+}
+
+function fecharPendencias() { $('dialogo-pendencias').hidden = true; }
+
+async function salvarPendencias(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  const erro = f.querySelector('.erro-form');
+  const obraId = f.dataset.obra;
+  const visitaId = f.dataset.visita;
+  const tipos = Array.from(f.querySelectorAll('#pend-tipos [aria-pressed="true"]')).map((b) => b.dataset.tipo);
+  const descricao = f.elements.descricao.value.trim();
+  erro.textContent = '';
+  if (!visitaId && !tipos.length) { erro.textContent = 'Marque pelo menos uma pendência.'; return; }
+  const botao = f.querySelector('button[type="submit"]');
+  const texto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Salvando...';
+  try {
+    const agora = agoraISO();
+    if (visitaId) {
+      const nova = await enviar('atualizar', { colecao: 'visitas', id: visitaId, campos: { feita: agora } });
+      const v = normalizar({ visitas: [nova] }).visitas[0];
+      dados.visitas[dados.visitas.findIndex((x) => x.id === v.id)] = v;
+    }
+    for (const t of tipos) {
+      const p = await enviar('inserir', { colecao: 'pendencias', item: { obra_id: obraId, visita_id: visitaId, fase: f.dataset.fase, tipo: t, descricao: descricao, aberta_em: agora } });
+      dados.pendencias.push(normalizar({ pendencias: [p] }).pendencias[0]);
+    }
+    guardarCache();
+    fecharPendencias();
+    avisar(visitaId ? 'Visita registrada' : 'Pendência registrada');
+  } catch (err) {
+    erro.textContent = 'Não foi possível salvar. ' + err.message;
+  } finally {
+    botao.disabled = false;
+    botao.textContent = texto;
+    atualizarObra(obraId);
+  }
+}
+
+async function resolverPendencia(id, quando) {
+  const x = porId(dados.pendencias, id);
+  if (!x) return;
+  const anterior = x.resolvida_em;
+  x.resolvida_em = quando;
+  atualizarObra(x.obra_id);
+  guardarCache();
+  try {
+    await enviar('atualizar', { colecao: 'pendencias', id: id, campos: { resolvida_em: quando } });
+    avisar(quando ? 'Pendência resolvida' : 'Pendência reaberta');
+  } catch (err) {
+    x.resolvida_em = anterior;
+    guardarCache();
+    avisar('Não foi possível salvar. ' + err.message);
+  } finally {
+    atualizarObra(x.obra_id);
+  }
+}
+
+// Volta a visita para "agendada". As pendências registradas nela continuam.
+async function desfazerVisita(id) {
+  const v = porId(dados.visitas, id);
+  if (!v) return;
+  const ok = await confirmar('Desfazer visita feita?', v.tipo + ' volta para as visitas agendadas. As pendências registradas continuam na obra.');
+  if (!ok) return;
+  try {
+    await enviar('atualizar', { colecao: 'visitas', id: id, campos: { feita: '' } });
+    v.feita = '';
+    guardarCache();
+    avisar('Visita voltou para agendada');
+  } catch (err) {
+    avisar('Não foi possível salvar. ' + err.message);
+  } finally {
+    atualizarObra(v.obra_id);
+  }
 }
 
 function iconeSvg(d) {
@@ -1436,8 +1613,7 @@ async function salvarVisita(ev) {
     guardarCache();
     fecharVisita();
     avisar(editando ? 'Visita alterada' : 'Visita agendada');
-    if (obraAtual === f.dataset.obra) renderVisitas(porId(dados.obras, obraAtual));
-    atualizarPainel();
+    atualizarObra(f.dataset.obra);
   } catch (err) {
     erro.textContent = 'Não foi possível salvar. ' + err.message;
   } finally {
@@ -1456,8 +1632,7 @@ async function excluirVisita(id) {
     dados.visitas = dados.visitas.filter((x) => x.id !== id);
     guardarCache();
     avisar('Visita excluída');
-    if (obraAtual === v.obra_id) renderVisitas(porId(dados.obras, obraAtual));
-    atualizarPainel();
+    atualizarObra(v.obra_id);
   } catch (err) {
     avisar('Não foi possível excluir. ' + err.message);
   }
@@ -1476,6 +1651,10 @@ function configurarVisitas() {
   $('dialogo-visita').addEventListener('click', (e) => { if (e.target.id === 'dialogo-visita') fecharVisita(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('calendario').hidden && !$('dialogo-visita').hidden) fecharVisita(); });
   $('btn-nova-visita').addEventListener('click', () => abrirVisita(obraAtual));
+  $('form-pendencias').addEventListener('submit', salvarPendencias);
+  $('pend-cancelar').addEventListener('click', fecharPendencias);
+  $('dialogo-pendencias').addEventListener('click', (e) => { if (e.target.id === 'dialogo-pendencias') fecharPendencias(); });
+  $('btn-nova-pendencia').addEventListener('click', () => abrirPendencias(obraAtual));
   prepararCamposData(document);
 }
 
@@ -1515,6 +1694,7 @@ function fecharForm() {
 function rotear() {
   fecharFoto();
   fecharVisita();
+  fecharPendencias();
   if (document.body.dataset.bloqueado) { $('titulo').textContent = 'Entrar'; return; }
   const r = lerRota();
   if (r.tela === 'form' && !NO_COMPUTADOR.matches) { location.hash = ''; return; }

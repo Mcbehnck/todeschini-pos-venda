@@ -13,14 +13,18 @@
   --barra-fundo: var(--chumbo);
   --barra-ativa: var(--fundo);
   /* Cores dos estados: fogem da paleta de propósito, para serem lidas de longe. */
-  --st-agendada: #2f6fb3;
-  --st-montagem: #c27c0e;
+  --st-aguardando: #2f6fb3;
   --st-pendencia: #c0392b;
+  --st-liberada: #13808a;
+  --st-montagem: #c27c0e;
+  --st-assistencia: #7b3fa0;
   --st-concluida: #2e8b57;
 }
-[data-status="Agendada"] { --cor-status: var(--st-agendada); }
+[data-status="Aguardando vistoria"] { --cor-status: var(--st-aguardando); }
+[data-status="Obra com pendência"] { --cor-status: var(--st-pendencia); }
+[data-status="Liberada"] { --cor-status: var(--st-liberada); }
 [data-status="Em montagem"] { --cor-status: var(--st-montagem); }
-[data-status="Pendência"] { --cor-status: var(--st-pendencia); }
+[data-status="Assistência"] { --cor-status: var(--st-assistencia); }
 [data-status="Concluída"] { --cor-status: var(--st-concluida); }
 
 /* Tema escuro: chumbo no fundo, off-white no texto, mesmo vermelho de destaque. */
@@ -191,15 +195,7 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 .fila-item[data-estado="ok"] { opacity: .5; }
 .fila-remover { flex: none; width: 40px; height: 40px; border: 0; background: none; font-size: 1.4rem; color: var(--suave); cursor: pointer; }
 
-/* Status e observações na obra */
-.status-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.status-opcao {
-  font: inherit; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  min-height: 44px; cursor: pointer; border: 2px solid var(--cor-status); background: transparent; color: var(--cor-status);
-}
-.status-opcao[aria-pressed="true"] { background: var(--cor-status); color: #fff; }
-.status-opcao:disabled { opacity: .6; cursor: default; }
-.status-opcao[aria-pressed="true"]:disabled { opacity: 1; }
+/* Observações na obra */
 
 /* Visitas da obra */
 .cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -234,6 +230,38 @@ main { padding: 12px var(--margem) calc(var(--barra-altura) + 24px + env(safe-ar
 #dialogo-visita .confirmacao-caixa { max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 #dialogo-visita h2 { margin: 0; }
 #dialogo-visita .acoes .btn { flex: 1; }
+
+.visita-feita .visita-dia { background: var(--bege); color: var(--suave); }
+.visita-feita .visita-tipo { color: var(--suave); }
+.visita-atrasada .visita-dia { background: var(--vermelho); color: #fff; }
+.visita-alerta { font-size: .78rem; font-weight: 700; color: var(--vermelho); }
+.visita-acoes { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.btn-feita { width: auto; }
+@media (max-width: 520px) {
+  .visita { flex-wrap: wrap; }
+  .visita-acoes { width: 100%; padding-left: 64px; justify-content: flex-start; gap: 4px; }
+}
+.status-motivo { margin: -4px 0 10px; font-size: .85rem; color: var(--suave); }
+.pendencia { display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; border-top: 1px solid var(--borda); border-left: 3px solid var(--st-pendencia); }
+.pendencia:first-child { border-top: 0; }
+.pendencia-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pendencia-tipo { font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
+.pendencia-tipo small { font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.pendencia-desc { font-size: .85rem; }
+.pendencia-data { font-size: .78rem; color: var(--suave); }
+.pendencia .btn-mini { width: auto; flex: none; }
+.pendencia-ok { border-left-color: var(--st-concluida); }
+.pendencia-ok .pendencia-tipo { color: var(--suave); text-decoration: line-through; }
+.pend-resumo { margin: 0; font-weight: 700; }
+.pend-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pend-tipos button {
+  font: inherit; font-size: .88rem; font-weight: 700; text-transform: none; letter-spacing: 0;
+  min-height: 40px; padding: 0 12px; cursor: pointer; border: 1px solid var(--borda); background: var(--campo); color: var(--chumbo);
+}
+.pend-tipos button[aria-pressed="true"] { background: var(--st-pendencia); border-color: var(--st-pendencia); color: #fff; }
+#dialogo-pendencias .confirmacao-caixa { max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+#dialogo-pendencias h2 { margin: 0; }
+#dialogo-pendencias .acoes .btn { flex: 1; }
 
 /* Campo de data com calendário do site */
 .campo-data {
@@ -545,7 +573,7 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
   }
   #tela-obra .cartao-dados { grid-column: 1; grid-row: 1; }
   #tela-obra .cartao-visitas { grid-column: 1; grid-row: 2; }
-  #tela-obra .cartao-status { grid-column: 1; grid-row: 3; }
+  #tela-obra .cartao-pendencias { grid-column: 1; grid-row: 3; }
   #tela-obra .cartao-obs { grid-column: 1; grid-row: 4; }
   #tela-obra .cartao-fotos { grid-column: 2; grid-row: 1 / 6; }
   #tela-obra .btn-largo { grid-column: 1; grid-row: 5; width: auto; justify-self: start; margin-top: 0; padding: 10px 20px; }
