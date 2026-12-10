@@ -43,7 +43,7 @@ export function Calendario({ valor, aoEscolher, semana = false }: { valor: DataI
           );
         })}
       </div>
-      <button type="button" className="botao cal-hoje" onClick={() => aoEscolher(hj)}>{semana ? 'Esta semana' : 'Hoje'}</button>
+      <button type="button" className="botao cal-hoje" onClick={() => aoEscolher(hj)}>Hoje</button>
     </div>
   );
 }
