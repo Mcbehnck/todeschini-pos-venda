@@ -102,10 +102,6 @@ function ListaObras({ grade, selecionada }: { grade?: boolean; selecionada?: Id 
     ...(filtros.periodo !== 'todos' ? [{ rotulo: NOME_PERIODO[filtros.periodo], tirar: () => setFiltros({ ...filtros, periodo: 'todos' }) }] : []),
   ];
 
-  const alternarStatus = (s: StatusObra) =>
-    setFiltros({ ...filtros, status: filtros.status.includes(s) ? filtros.status.filter((x) => x !== s) : [...filtros.status, s] });
-  const contagem = (s: StatusObra) => itens.filter((i) => i.status === s).length;
-
   let corpo: ReactNode;
   if (carregando) corpo = <Esqueleto linhas={5} />;
   else if (erro) corpo = <Erro texto={erro} aoTentar={recarregar} />;
@@ -125,16 +121,6 @@ function ListaObras({ grade, selecionada }: { grade?: boolean; selecionada?: Id 
           {ativos.length > 0 && <span className="bolinha">{ativos.length}</span>}
         </button>
       </div>
-
-      {(
-        <div className="filtros" aria-label="Status">
-          {ORDEM_STATUS.map((s) => (
-            <button key={s} aria-pressed={filtros.status.includes(s)} className={`filtro ${filtros.status.includes(s) ? 'ativo' : ''}`} onClick={() => alternarStatus(s)}>
-              <i className={`ponto st-${s}`} /> {NOME_STATUS[s]} <span className="contagem">{contagem(s)}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {ativos.length > 0 && (
         <div className="ativos">
