@@ -1,4 +1,4 @@
-/* Paleta: vermelho, cinza chumbo e off-white/bege. Quinas retas em tudo. */
+/* Paleta: vermelho, cinza chumbo e off-white/bege. Cantos suaves (tokens --raio no fim do arquivo). */
 :root {
   --fundo: #f3efe6;
   --cartao: #fbf9f4;
@@ -508,9 +508,9 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
    Tokens de raio, sombra e movimento; superfícies leves, menos bordas duras.
    ========================================================================== */
 :root {
-  --raio: 0px;          /* cartões, janelas */
-  --raio-p: 0px;        /* botões, campos, chips */
-  --raio-pilula: 0px;   /* selos de status */
+  --raio: 14px;         /* cartões, janelas */
+  --raio-p: 10px;       /* botões, campos, chips */
+  --raio-pilula: 999px; /* selos de status, filtros */
   --sombra-1: 0 1px 2px rgba(54, 57, 62, .06), 0 1px 1px rgba(54, 57, 62, .04);
   --sombra-2: 0 2px 6px rgba(54, 57, 62, .06), 0 8px 24px rgba(54, 57, 62, .08);
   --sombra-3: 0 12px 40px rgba(20, 21, 23, .22);
@@ -532,7 +532,6 @@ body, .topo, .cartao, .barra { transition: background-color .3s ease, color .3s 
   --sombra-1: 0 1px 2px rgba(0, 0, 0, .3);
   --sombra-2: 0 2px 6px rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .3);
 }
-:root.cantos-suaves { --raio: 14px; --raio-p: 10px; --raio-pilula: 999px; }
 
 body {
   font-family: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -641,9 +640,11 @@ svg { stroke-linecap: round; stroke-linejoin: round; }
 
 /* Janelas e avisos */
 .confirmacao, #tela-form { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.confirmacao-caixa, .form-caixa { border-top: 0; border-radius: var(--raio); box-shadow: var(--sombra-3); }
-.confirmacao-caixa::before, .form-caixa::before { content: ""; display: block; height: 4px; margin: -18px -18px 18px; background: var(--vermelho); border-radius: var(--raio) var(--raio) 0 0; }
-.form-caixa::before { margin: 0; }
+.confirmacao-caixa, .form-caixa { border-radius: var(--raio); box-shadow: var(--sombra-3); }
+.contador-campo button:first-child { border-radius: var(--raio-p) 0 0 var(--raio-p); }
+.contador-campo button:last-child { border-radius: 0 var(--raio-p) var(--raio-p) 0; }
+.form .contador-campo input { border-radius: 0; }
+.selo-demo { border-radius: 6px; }
 .aviso { border-radius: var(--raio-p); box-shadow: var(--sombra-3); padding: 12px 18px; }
 .visita-dia { border-radius: calc(var(--raio-p) - 2px); }
 .cal-dia { border-radius: calc(var(--raio-p) - 2px); }
