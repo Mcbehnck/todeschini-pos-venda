@@ -21,19 +21,19 @@ function fotoExemplo(cor, texto) {
 
 const DADOS_EXEMPLO = {
   clientes: [
-    { id: 'C1', nome: 'Ana Souza', endereco: 'Rua das Flores, 120 - Centro', telefone: '(51) 99999-1001' },
+    { id: 'C1', nome: 'Ana Souza', cpf: '529.982.247-25', telefone: '(51) 99999-1001', email: 'ana@exemplo.com', cep: '90010-000', endereco: 'Rua das Flores, 120', complemento: '', bairro: 'Centro', cidade: 'Porto Alegre - RS' },
     { id: 'C2', nome: 'Bruno Lima', endereco: 'Av. Brasil, 845 - Apto 302', telefone: '(51) 99999-1002' },
     { id: 'C3', nome: 'Carla Mendes', endereco: 'Rua Ipiranga, 56 - Jardim', telefone: '(51) 99999-1003' },
     { id: 'C4', nome: 'Diego Ramos', endereco: 'Rua XV de Novembro, 1500', telefone: '(51) 99999-1004' },
     { id: 'C5', nome: 'Elisa Costa', endereco: 'Av. Independência, 77 - Casa 2', telefone: '(51) 99999-1005' }
   ],
   montadores: [
-    { id: 'M1', nome: 'João Pereira' },
+    { id: 'M1', nome: 'João Pereira', cpf: '111.444.777-35', telefone: '(51) 98888-2001' },
     { id: 'M2', nome: 'Marcos Silva' },
     { id: 'M3', nome: 'Rafael Oliveira' }
   ],
   obras: [
-    { id: 'O1', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
+    { id: 'O1', cliente_id: 'C1', montador_id: 'M1', data: '2026-12-10', status: 'Agendada', endereco: 'Rua das Flores, 120 - Centro, Porto Alegre - RS', comodos: '3', data_contrato: '2026-11-20', observacao: 'Cozinha completa. Cliente pediu chegada após as 9h.' },
     { id: 'O2', cliente_id: 'C2', montador_id: 'M2', data: '2026-12-08', status: 'Em montagem', observacao: 'Dormitório casal e closet. Segundo dia de montagem.' },
     { id: 'O3', cliente_id: 'C3', montador_id: 'M1', data: '2026-12-05', status: 'Pendência', observacao: 'Porta do armário aéreo veio com avaria. Aguardando peça de reposição.' },
     { id: 'O4', cliente_id: 'C4', montador_id: 'M3', data: '2026-12-02', status: 'Concluída', observacao: 'Home office montado. Cliente aprovou.' },
@@ -112,6 +112,7 @@ function redesenhar() {
   if (r.tela === 'lista' || emPainel(r)) renderLista(false);
   if (r.tela === 'obra') renderObra(r.id);
   else if (r.tela === 'ajustes') rotear();
+  else if (r.tela === 'form' && r.volta === 'ajustes') renderCadastros();
 }
 
 async function buscarDados() {
@@ -200,11 +201,28 @@ function normalizar(d) {
     return obj;
   };
   return {
-    clientes: lista(d && d.clientes).map((c) => texto(c, ['id', 'nome', 'endereco', 'telefone'])),
-    montadores: lista(d && d.montadores).map((m) => texto(m, ['id', 'nome'])),
-    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao'])),
+    clientes: lista(d && d.clientes).map((c) => texto(c, CAMPOS.clientes)),
+    montadores: lista(d && d.montadores).map((m) => texto(m, CAMPOS.montadores)),
+    obras: lista(d && d.obras).map((o) => texto(o, ['id', 'cliente_id', 'montador_id', 'data', 'status', 'observacao', 'endereco', 'comodos', 'data_contrato'])),
     fotos: lista(d && d.fotos).map((f) => texto(f, ['id', 'obra_id', 'comodo', 'url_drive', 'data_hora', 'legenda']))
   };
+}
+
+const CAMPOS = {
+  clientes: ['id', 'nome', 'cpf', 'telefone', 'email', 'cep', 'endereco', 'complemento', 'bairro', 'cidade'],
+  montadores: ['id', 'nome', 'cpf', 'telefone', 'email', 'endereco']
+};
+
+// Endereço do cliente numa linha só (clientes antigos têm tudo no campo "endereco").
+function enderecoCliente(c) {
+  if (!c) return '';
+  const rua = [c.endereco, c.complemento].filter(Boolean).join(', ');
+  return [rua, c.bairro, c.cidade].filter(Boolean).join(' - ');
+}
+
+// A obra pode ter endereço próprio; sem ele, vale o do cliente.
+function enderecoObra(o) {
+  return o.endereco || enderecoCliente(porId(dados.clientes, o.cliente_id));
 }
 
 // Links do Drive (".../file/d/ID/view" ou "?id=ID") viram miniatura exibível em <img>.
@@ -323,6 +341,7 @@ function avisar(msg) {
 // ---------- Cadastros ----------
 
 const ROTULOS = { obra: 'Nova obra', cliente: 'Novo cliente', montador: 'Novo montador' };
+const ROTULOS_EDITAR = { cliente: 'Editar cliente', montador: 'Editar montador' };
 const SUCESSO = { obra: 'Obra cadastrada', cliente: 'Cliente cadastrado', montador: 'Montador cadastrado' };
 const LISTAS = { obra: 'obras', cliente: 'clientes', montador: 'montadores' };
 
@@ -336,6 +355,55 @@ function hojeISO() {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+// Máscaras simples enquanto digita.
+const MASCARAS = {
+  cpf: (d) => d.slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'),
+  cep: (d) => d.slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'),
+  telefone: (d) => {
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d.length ? '(' + d : '';
+    const meio = d.length > 10 ? 7 : 6;
+    return '(' + d.slice(0, 2) + ') ' + d.slice(2, meio) + (d.length > meio ? '-' + d.slice(meio) : '');
+  }
+};
+
+function cpfValido(cpf) {
+  const d = String(cpf).replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  const digito = (n) => {
+    let soma = 0;
+    for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+    return (soma * 10 % 11) % 10;
+  };
+  return digito(9) === Number(d[9]) && digito(10) === Number(d[10]);
+}
+
+const porNome = (a, b) => a.nome.localeCompare(b.nome);
+
+// Endereço preenchido automaticamente a partir do cliente (para saber se o usuário mexeu).
+let enderecoAuto = '';
+
+function atualizarClienteObra() {
+  const f = $('form-obra');
+  const c = porId(dados.clientes, f.elements.cliente_id.value);
+  const resumo = $('resumo-cliente');
+  const endCli = enderecoCliente(c);
+  resumo.hidden = !c;
+  resumo.innerHTML = '';
+  if (c) {
+    [['CPF', c.cpf], ['Telefone', c.telefone], ['Endereço', endCli]].forEach(([r, v]) => {
+      resumo.append(el('span', {}, [el('small', { texto: r }), el('b', { texto: v || '-' })]));
+    });
+  }
+  const campo = f.elements.endereco;
+  if (endCli && (!campo.value.trim() || campo.value === enderecoAuto)) {
+    campo.value = endCli;
+    campo.removeAttribute('aria-invalid');
+  }
+  enderecoAuto = endCli;
+  $('usar-end-cliente').hidden = !endCli || campo.value === endCli;
+}
+
 function prepararFormObra() {
   const f = $('form-obra');
   const cli = f.elements.cliente_id;
@@ -344,22 +412,38 @@ function prepararFormObra() {
   const atualMont = mont.value;
   cli.length = 1;
   mont.length = 1;
-  dados.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome))
-    .forEach((c) => cli.appendChild(el('option', { value: c.id, texto: c.nome })));
-  dados.montadores.slice().sort((a, b) => a.nome.localeCompare(b.nome))
-    .forEach((m) => mont.appendChild(el('option', { value: m.id, texto: m.nome })));
+  dados.clientes.slice().sort(porNome).forEach((c) => cli.appendChild(el('option', { value: c.id, texto: c.nome })));
+  dados.montadores.slice().sort(porNome).forEach((m) => mont.appendChild(el('option', { value: m.id, texto: m.nome })));
   cli.value = atualCli;
   mont.value = atualMont;
   if (!f.elements.data.value) f.elements.data.value = hojeISO();
+  atualizarClienteObra();
 }
 
-function mostrarForm(tipo, volta) {
-  ['obra', 'cliente', 'montador'].forEach((t) => { $('form-' + t).hidden = t !== tipo; });
-  const f = $('form-' + tipo);
-  f.dataset.volta = volta || '';
+function limparForm(f) {
+  f.reset();
+  f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+  if (f.id === 'form-obra') { enderecoAuto = ''; atualizarClienteObra(); }
+}
+
+// r: rota do formulário ({ tipo, volta, id }). Com id, edita um cadastro existente.
+function mostrarForm(r) {
+  ['obra', 'cliente', 'montador'].forEach((t) => { $('form-' + t).hidden = t !== r.tipo; });
+  const f = $('form-' + r.tipo);
+  const editando = r.id || '';
+  if ((f.dataset.editando || '') !== editando) limparForm(f); // troca entre novo e edição
+  f.dataset.volta = r.volta || '';
+  f.dataset.editando = editando;
   f.querySelector('.erro-form').textContent = '';
+  f.querySelector('button[type="submit"]').textContent = editando ? 'Salvar alterações' : 'Salvar ' + r.tipo;
   $('aviso-demo').hidden = !modoDemo();
-  if (tipo === 'obra') prepararFormObra();
+  $('form-caixa').classList.toggle('form-caixa-larga', r.tipo !== 'montador');
+  if (editando) {
+    const item = porId(dados[LISTAS[r.tipo]], editando);
+    if (!item) { location.hash = '#ajustes'; return; }
+    Array.from(f.elements).forEach((c) => { if (c.name) c.value = item[c.name] || ''; });
+  }
+  if (r.tipo === 'obra') prepararFormObra();
   const primeiro = f.querySelector('input, select');
   if (primeiro && window.matchMedia('(hover: hover)').matches) primeiro.focus();
 }
@@ -378,9 +462,22 @@ async function salvarForm(ev) {
   ev.preventDefault();
   const f = ev.target;
   const tipo = f.dataset.tipo;
+  const editando = f.dataset.editando;
   const erro = f.querySelector('.erro-form');
   erro.textContent = '';
   if (!validar(f)) { erro.textContent = 'Preencha os campos obrigatórios.'; return; }
+  const cpf = f.elements.cpf;
+  if (cpf && cpf.value.trim() && !cpfValido(cpf.value)) {
+    cpf.setAttribute('aria-invalid', 'true');
+    erro.textContent = 'CPF inválido. Confira os números.';
+    return;
+  }
+  const email = f.elements.email;
+  if (email && email.value.trim() && !/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+    email.setAttribute('aria-invalid', 'true');
+    erro.textContent = 'E-mail inválido.';
+    return;
+  }
 
   const payload = {};
   Array.from(f.elements).forEach((c) => { if (c.name) payload[c.name] = c.value.trim(); });
@@ -390,14 +487,18 @@ async function salvarForm(ev) {
   botao.disabled = true;
   botao.textContent = 'Salvando...';
   try {
+    const lista = LISTAS[tipo];
     if (tipo === 'obra' && !payload.status) payload.status = 'Agendada';
-    const novo = await enviar('inserir', { colecao: LISTAS[tipo], item: payload });
-    const item = normalizar({ [LISTAS[tipo]]: [novo] })[LISTAS[tipo]][0];
-    dados[LISTAS[tipo]].push(item);
+    const novo = editando
+      ? await enviar('atualizar', { colecao: lista, id: editando, campos: payload })
+      : await enviar('inserir', { colecao: lista, item: payload });
+    const item = normalizar({ [lista]: [novo] })[lista][0];
+    const i = dados[lista].findIndex((x) => x.id === item.id);
+    if (i >= 0) dados[lista][i] = item; else dados[lista].push(item);
     guardarCache();
-    f.reset();
-    f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
-    avisar(SUCESSO[tipo]);
+    limparForm(f);
+    f.dataset.editando = '';
+    avisar(editando ? 'Alterações salvas' : SUCESSO[tipo]);
 
     if (f.dataset.volta === 'obra') {
       // Voltando para a nova obra com o item recém-criado já selecionado.
@@ -405,6 +506,7 @@ async function salvarForm(ev) {
       prepararFormObra();
       campo.value = item.id;
       campo.removeAttribute('aria-invalid');
+      atualizarClienteObra();
       location.hash = '#novo/obra';
     } else if (tipo === 'obra') {
       location.hash = '#obra/' + encodeURIComponent(item.id);
@@ -425,8 +527,49 @@ function configurarCadastros() {
   ['obra', 'cliente', 'montador'].forEach((t) => {
     const f = $('form-' + t);
     f.addEventListener('submit', salvarForm);
-    f.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) e.target.removeAttribute('aria-invalid'); });
+    f.addEventListener('input', (e) => {
+      const c = e.target;
+      if (c.hasAttribute('aria-invalid')) c.removeAttribute('aria-invalid');
+      const m = MASCARAS[c.dataset.mascara];
+      if (m) c.value = m(c.value.replace(/\D/g, ''));
+    });
+    f.querySelector('[data-cancelar]').addEventListener('click', fecharForm);
   });
+  const fo = $('form-obra');
+  fo.elements.cliente_id.addEventListener('change', atualizarClienteObra);
+  fo.elements.endereco.addEventListener('input', () => {
+    $('usar-end-cliente').hidden = !enderecoAuto || fo.elements.endereco.value === enderecoAuto;
+  });
+  $('usar-end-cliente').addEventListener('click', () => {
+    fo.elements.endereco.value = enderecoAuto;
+    fo.elements.endereco.removeAttribute('aria-invalid');
+    $('usar-end-cliente').hidden = true;
+  });
+  fo.querySelectorAll('[data-passo]').forEach((b) => b.addEventListener('click', () => {
+    const campo = fo.elements.comodos;
+    const n = Math.min(50, Math.max(0, (Number(campo.value) || 0) + Number(b.dataset.passo)));
+    campo.value = n || '';
+  }));
+}
+
+// Listas de clientes e montadores em Ajustes (só no computador).
+function renderCadastros() {
+  const linha = (tipo, item, detalhe) => el('li', {}, [
+    el('a', { href: '#editar/' + tipo + '/' + encodeURIComponent(item.id) }, [
+      el('span', { class: 'cad-nome', texto: item.nome }),
+      el('span', { class: 'cad-info', texto: detalhe.filter(Boolean).join(' · ') || 'Sem dados extras' })
+    ])
+  ]);
+  const preencher = (ul, qtd, itens, tipo, detalhe, vazio) => {
+    ul.innerHTML = '';
+    $(qtd).textContent = itens.length;
+    itens.slice().sort(porNome).forEach((i) => ul.append(linha(tipo, i, detalhe(i))));
+    if (!itens.length) ul.append(el('li', { class: 'cad-vazio', texto: vazio }));
+  };
+  preencher($('lista-clientes'), 'qtd-clientes', dados.clientes, 'cliente',
+    (c) => [c.cpf, c.telefone, c.cidade || c.bairro], 'Nenhum cliente cadastrado.');
+  preencher($('lista-montadores'), 'qtd-montadores', dados.montadores, 'montador',
+    (m) => [m.cpf, m.telefone], 'Nenhum montador cadastrado.');
 }
 
 // ---------- Lista ----------
@@ -463,7 +606,7 @@ function atualizarChips() {
 function textoBusca(o) {
   const c = porId(dados.clientes, o.cliente_id) || {};
   const m = porId(dados.montadores, o.montador_id) || {};
-  return semAcento([c.nome, c.endereco, m.nome].join(' '));
+  return semAcento([c.nome, enderecoObra(o), m.nome].join(' '));
 }
 function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
@@ -637,17 +780,20 @@ function renderObra(id) {
   const montador = porId(dados.montadores, o.montador_id) || {};
 
   $('obra-cliente').textContent = cliente.nome || '(cliente removido)';
-  $('obra-endereco').textContent = cliente.endereco || '-';
+  const endereco = enderecoObra(o);
+  $('obra-endereco').textContent = endereco || '-';
   $('obra-telefone').textContent = cliente.telefone || '-';
   $('obra-montador').textContent = montador.nome || '-';
   $('obra-data').textContent = formatarData(o.data);
+  $('obra-comodos').textContent = o.comodos || '-';
+  $('obra-contrato').textContent = o.data_contrato ? formatarData(o.data_contrato) : '-';
   renderStatus(o);
   renderObservacoes(o);
 
   const tel = String(cliente.telefone || '').replace(/\D/g, '');
   $('obra-ligar').href = tel ? 'tel:' + tel : '#';
   $('obra-mapa').href = 'https://www.google.com/maps/search/?api=1&query=' +
-    encodeURIComponent(cliente.endereco || '');
+    encodeURIComponent(endereco);
 
   if (obraAtual !== o.id) {
     if (!enviandoFotos) fila = [];
@@ -1002,7 +1148,7 @@ function fecharFoto() {
 
 // ---------- Navegação ----------
 
-// Rotas: "" lista | #ajustes | #obra/ID | #novo/(obra|cliente|montador)[/obra]
+// Rotas: "" lista | #ajustes | #obra/ID | #novo/(obra|cliente|montador)[/obra|/ajustes] | #editar/(cliente|montador)/ID
 const ABAS = ['lista', 'ajustes'];
 const TITULOS = { lista: 'Obras', obra: 'Obra', ajustes: 'Ajustes' };
 
@@ -1011,8 +1157,13 @@ function lerRota() {
   let m = h.match(/^#obra\/(.+)$/);
   if (m) return { tela: 'obra', id: decodeURIComponent(m[1]), voltar: '' };
   if (h === '#ajustes' || h === '#novo') return { tela: 'ajustes' };
-  m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra))?$/);
-  if (m) return { tela: 'form', tipo: m[1], volta: m[2] || '', voltar: m[2] ? '#novo/' + m[2] : m[1] === 'obra' ? '' : '#ajustes' };
+  m = h.match(/^#novo\/(obra|cliente|montador)(?:\/(obra|ajustes))?$/);
+  if (m) {
+    const volta = m[1] === 'obra' ? '' : m[2] || 'ajustes';
+    return { tela: 'form', tipo: m[1], volta: volta, voltar: volta === 'obra' ? '#novo/obra' : volta ? '#ajustes' : '' };
+  }
+  m = h.match(/^#editar\/(cliente|montador)\/(.+)$/);
+  if (m) return { tela: 'form', tipo: m[1], id: decodeURIComponent(m[2]), volta: 'ajustes', voltar: '#ajustes' };
   return { tela: 'lista' };
 }
 
@@ -1021,7 +1172,7 @@ const NO_COMPUTADOR = window.matchMedia('(min-width: 900px)');
 
 // No computador, lista, obra e cadastro dividem a mesma tela (painel).
 function emPainel(r) {
-  return NO_COMPUTADOR.matches && ['lista', 'obra', 'form'].includes(r.tela);
+  return NO_COMPUTADOR.matches && (['lista', 'obra'].includes(r.tela) || (r.tela === 'form' && r.volta !== 'ajustes'));
 }
 
 function fecharForm() {
@@ -1036,27 +1187,32 @@ function rotear() {
   const painel = emPainel(r);
   const listaVisivel = !$('tela-lista').hidden;
   $('btn-nova-obra').hidden = painel ? r.tela === 'form' : r.tela !== 'lista';
+  if (r.tela === 'form' && r.volta === 'ajustes') $('btn-nova-obra').hidden = true;
+  const sobreAjustes = r.tela === 'form' && r.volta === 'ajustes';
   ['lista', 'obra', 'form', 'ajustes'].forEach((t) => { $('tela-' + t).hidden = t !== r.tela; });
   if (painel) $('tela-lista').hidden = false;
+  if (sobreAjustes) $('tela-ajustes').hidden = false;
   $('painel-vazio').hidden = !painel || r.tela === 'obra';
-  $('btn-voltar').hidden = painel || ABAS.includes(r.tela);
-  $('titulo').textContent = painel ? TITULOS.lista : r.tela === 'form' ? ROTULOS[r.tipo] : TITULOS[r.tela];
-  if (r.tela === 'form') $('form-titulo').textContent = ROTULOS[r.tipo];
-  const ativa = r.tela === 'obra' || r.tela === 'form' ? 'lista' : r.tela;
+  $('btn-voltar').hidden = painel || sobreAjustes || ABAS.includes(r.tela);
+  const rotuloForm = r.tela === 'form' ? (r.id ? ROTULOS_EDITAR[r.tipo] : ROTULOS[r.tipo]) : '';
+  $('titulo').textContent = painel ? TITULOS.lista : sobreAjustes ? TITULOS.ajustes : r.tela === 'form' ? rotuloForm : TITULOS[r.tela];
+  if (r.tela === 'form') $('form-titulo').textContent = rotuloForm;
+  const ativa = sobreAjustes ? 'ajustes' : r.tela === 'obra' || r.tela === 'form' ? 'lista' : r.tela;
   document.querySelectorAll('#barra [data-aba]').forEach((a) => {
     if (a.dataset.aba === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (painel) renderLista(listaVisivel ? false : undefined);
   if (r.tela === 'obra') renderObra(r.id);
-  else if (r.tela === 'form') mostrarForm(r.tipo, r.volta);
+  else if (r.tela === 'form') mostrarForm(r);
   else if (r.tela === 'lista' && !painel) renderLista();
-  else if (r.tela === 'ajustes') {
+  if (r.tela === 'ajustes' || sobreAjustes) {
+    renderCadastros();
     $('ajustes-origem').textContent = modoDemo()
       ? 'Modo demonstração: dados de exemplo.'
       : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados do Drive.';
   }
   if (painel) { if (r.tela === 'obra') $('tela-obra').scrollTop = 0; }
-  else window.scrollTo(0, 0);
+  else if (!sobreAjustes) window.scrollTo(0, 0);
 }
 
 function iniciar() {
