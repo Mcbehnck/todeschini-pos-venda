@@ -44,8 +44,9 @@ jobs:
       - name: Preparar site estático
         if: steps.tipo.outputs.build == 'false'
         run: |
-          mkdir -p dist
-          rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' ./ dist/
+          cp -r . "$RUNNER_TEMP/site"
+          rm -rf "$RUNNER_TEMP/site/.git" "$RUNNER_TEMP/site/.github"
+          mv "$RUNNER_TEMP/site" dist
 
       - uses: actions/configure-pages@v5
 
