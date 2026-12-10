@@ -94,6 +94,25 @@ function el(tag, attrs, filhos) {
 
 const modoDemo = () => !CONFIG.API_URL;
 
+// Cópia dos dados no celular: o app abre na hora com ela e atualiza em segundo plano.
+const CACHE_LOCAL = 'dados_cache';
+function lerCache() {
+  try { return JSON.parse(localStorage.getItem(CACHE_LOCAL) || 'null'); } catch (e) { return null; }
+}
+function guardarCache() {
+  if (modoDemo()) return;
+  try { localStorage.setItem(CACHE_LOCAL, JSON.stringify(dados)); } catch (e) { /* sem espaço: segue sem cópia */ }
+}
+
+// Redesenha a tela atual sem rolar nem fechar nada (usado após atualizar em segundo plano).
+function redesenhar() {
+  const r = lerRota();
+  if (document.body.dataset.bloqueado) return;
+  if (r.tela === 'lista') renderLista();
+  else if (r.tela === 'obra') renderObra(r.id);
+  else if (r.tela === 'ajustes') rotear();
+}
+
 async function buscarDados() {
   if (modoDemo()) return DADOS_EXEMPLO;
   const url = CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') +
@@ -166,6 +185,7 @@ function entrar(ev) {
 
 function sair() {
   limparChave();
+  try { localStorage.removeItem(CACHE_LOCAL); } catch (e) { /* nada */ }
   dados = { clientes: [], montadores: [], obras: [], fotos: [] };
   location.hash = '';
   pedirSenha();
@@ -204,12 +224,21 @@ async function carregar() {
   const botao = $('btn-atualizar');
   botao.disabled = true;
   if (!modoDemo() && !chaveSalva()) { botao.disabled = false; pedirSenha(); return; }
-  mostrarEstado('carregando', 'Carregando obras...');
+  // Com cópia no celular, mostra na hora e busca a versão nova sem travar a tela.
+  const cache = !modoDemo() && !dados.obras.length && lerCache();
+  const emSegundoPlano = Boolean(cache) || dados.obras.length > 0;
+  if (cache) {
+    dados = normalizar(cache);
+    liberar();
+    rotear();
+  }
+  if (!emSegundoPlano) mostrarEstado('carregando', 'Carregando obras...');
   try {
     dados = await buscarDados();
+    guardarCache();
     liberar();
     mostrarEstado(null);
-    rotear();
+    if (emSegundoPlano) redesenhar(); else rotear();
     if (botao.dataset.clicado) { delete botao.dataset.clicado; avisar('Dados atualizados'); }
   } catch (err) {
     if (err.codigo === 'chave') {
@@ -222,7 +251,8 @@ async function carregar() {
       pedirSenha('Não foi possível conferir a senha. ' + err.message);
       return;
     }
-    mostrarEstado('erro', 'Não foi possível carregar os dados. ' + err.message);
+    if (emSegundoPlano) avisar('Sem conexão: mostrando os últimos dados salvos no celular.');
+    else mostrarEstado('erro', 'Não foi possível carregar os dados. ' + err.message);
   } finally {
     botao.disabled = false;
   }
@@ -363,6 +393,7 @@ async function salvarForm(ev) {
     const novo = await enviar('inserir', { colecao: LISTAS[tipo], item: payload });
     const item = normalizar({ [LISTAS[tipo]]: [novo] })[LISTAS[tipo]][0];
     dados[LISTAS[tipo]].push(item);
+    guardarCache();
     f.reset();
     f.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
     avisar(SUCESSO[tipo]);
@@ -539,6 +570,7 @@ async function excluirObra(obraId, lixo) {
     dados.obras = dados.obras.filter((o) => o.id !== obraId);
     dados.fotos = dados.fotos.filter((f) => f.obra_id !== obraId);
     itemAberto = null;
+    guardarCache();
     renderLista();
     avisar('Obra excluída');
   } catch (err) {
@@ -626,8 +658,6 @@ function renderGaleria() {
 
 // ---------- Status e observações ----------
 
-let salvandoStatus = false;
-
 function renderStatus(o) {
   const box = $('status-opcoes');
   box.innerHTML = '';
@@ -637,7 +667,6 @@ function renderStatus(o) {
       'aria-pressed': String(o.status === s), texto: s,
       onclick: () => mudarStatus(o.id, s)
     });
-    b.disabled = salvandoStatus;
     box.appendChild(b);
   });
   const st = $('obra-status');
@@ -653,18 +682,24 @@ function substituirObra(nova) {
   return obra;
 }
 
+// Muda na tela na hora e salva em segundo plano; se falhar, volta ao anterior.
 async function mudarStatus(obraId, status) {
   const o = porId(dados.obras, obraId);
-  if (!o || o.status === status || salvandoStatus) return;
-  salvandoStatus = true;
-  renderStatus(Object.assign({}, o, { status: status })); // mostra a escolha enquanto salva
+  if (!o || o.status === status) return;
+  const anterior = o.status;
+  o.status = status;
+  renderStatus(o);
+  guardarCache();
+  avisar('Status: ' + status);
   try {
-    const nova = substituirObra(await enviar('atualizar', { colecao: 'obras', id: obraId, campos: { status: status } }));
-    avisar('Status: ' + nova.status);
+    const nova = await enviar('atualizar', { colecao: 'obras', id: obraId, campos: { status: status } });
+    if (o.status === status) substituirObra(nova); // outra troca rápida pode ter vindo depois
+    guardarCache();
   } catch (err) {
+    if (o.status === status) o.status = anterior;
+    guardarCache();
     avisar('Não foi possível mudar o status. ' + err.message);
   } finally {
-    salvandoStatus = false;
     if (obraAtual === obraId) renderStatus(porId(dados.obras, obraId));
   }
 }
@@ -703,6 +738,7 @@ async function salvarObservacao(ev) {
     const linha = '[' + carimbo + '] ' + textoObs.replace(/\s*\n\s*/g, ' ');
     const nova = substituirObra(await enviar('atualizar', { colecao: 'obras', id: obraId, acrescentar: { observacao: linha } }));
     campo.value = '';
+    guardarCache();
     if (obraAtual === obraId) renderObservacoes(nova);
     avisar('Observação adicionada');
   } catch (err) {
@@ -854,30 +890,40 @@ async function enviarFila() {
   $('fila-erro').textContent = '';
   let enviadas = 0;
   let falhas = 0;
-  for (let n = 0; n < pendentes.length; n++) {
-    const item = pendentes[n];
-    $('btn-enviar-fotos').textContent = 'Enviando ' + (n + 1) + ' de ' + pendentes.length + '...';
-    item.estado = 'enviando';
-    item.info = 'Enviando...';
-    renderFila();
-    try {
-      const foto = await enviar('enviarFoto', {
-        obra_id: item.obra_id,
-        base64: item.dataUrl.split(',')[1],
-        comodo: item.comodo,
-        legenda: item.legenda.trim()
-      });
-      dados.fotos.push(normalizar({ fotos: [foto] }).fotos[0]);
-      item.estado = 'ok';
-      enviadas++;
-      if (item.obra_id === obraAtual) renderGaleria();
-    } catch (err) {
-      item.estado = 'erro';
-      item.info = 'Falhou: ' + err.message;
-      falhas++;
+  let proxima = 0;
+  const atualizarBotao = () => {
+    $('btn-enviar-fotos').textContent = 'Enviando... ' + (enviadas + falhas) + ' de ' + pendentes.length;
+  };
+  // Três envios ao mesmo tempo: o tempo de espera do servidor se sobrepõe.
+  const trabalhador = async () => {
+    while (proxima < pendentes.length) {
+      const item = pendentes[proxima++];
+      item.estado = 'enviando';
+      item.info = 'Enviando...';
+      renderFila();
+      atualizarBotao();
+      try {
+        const foto = await enviar('enviarFoto', {
+          obra_id: item.obra_id,
+          base64: item.dataUrl.split(',')[1],
+          comodo: item.comodo,
+          legenda: item.legenda.trim()
+        });
+        dados.fotos.push(normalizar({ fotos: [foto] }).fotos[0]);
+        item.estado = 'ok';
+        enviadas++;
+        if (item.obra_id === obraAtual) renderGaleria();
+      } catch (err) {
+        item.estado = 'erro';
+        item.info = 'Falhou: ' + err.message;
+        falhas++;
+      }
+      renderFila();
+      atualizarBotao();
     }
-    renderFila();
-  }
+  };
+  await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+  guardarCache();
   enviandoFotos = false;
   fila = fila.filter((i) => i.estado !== 'ok');
   renderFila();
@@ -950,7 +996,7 @@ function rotear() {
   else if (r.tela === 'ajustes') {
     $('ajustes-origem').textContent = modoDemo()
       ? 'Modo demonstração: dados de exemplo.'
-      : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados da planilha.';
+      : dados.obras.length + ' obras, ' + dados.clientes.length + ' clientes e ' + dados.montadores.length + ' montadores carregados do Drive.';
   }
   window.scrollTo(0, 0);
 }
