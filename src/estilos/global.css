@@ -429,7 +429,10 @@ html .escolha-opcao.escolhido .escolha-detalhe { color: rgba(255, 255, 255, .88)
 .cal-dia.na-semana { background: var(--vermelho); color: #fff; font-weight: 700; border-radius: 0; }
 .cal-dia.na-semana.sem-ini { border-radius: var(--r-botao) 0 0 var(--r-botao); }
 .cal-dia.na-semana.sem-fim { border-radius: 0 var(--r-botao) var(--r-botao) 0; }
-.cal-dia.na-semana.hoje { box-shadow: inset 0 0 0 2px #fff; }
+.cal-semanas .cal-dia { position: relative; }
+.cal-semanas .cal-dia.hoje { box-shadow: none; color: var(--vermelho); }
+.cal-semanas .cal-dia.hoje::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
+.cal-semanas .cal-dia.na-semana.hoje { color: #fff; font-weight: 800; }
 .horario { display: flex; flex-direction: column; gap: 14px; }
 .hor-grupo { display: flex; flex-direction: column; gap: 6px; }
 .hor-periodo { font-size: .75rem; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }

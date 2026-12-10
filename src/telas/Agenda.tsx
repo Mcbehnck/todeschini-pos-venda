@@ -77,7 +77,7 @@ export function Agenda() {
               <div key={m.id} className="gs-linha">
                 <div className="gs-nome">
                   <strong>{m.nome}</strong>
-                  <small>{naSemana ? plural(naSemana, 'visita na semana', 'visitas na semana') : 'Livre na semana'}</small>
+                  <small>{naSemana ? plural(naSemana, 'visita na semana', 'visitas na semana') : 'Sem visitas na semana'}</small>
                 </div>
                 {semana.map((d, i) => (
                   <CelulaDia key={d} montador={m} data={d} lista={porDia[i].get(m.id) ?? []} hoje={d === hj} aoAgendar={() => setAgendar({ montador_id: m.id, data: d })} />
@@ -138,7 +138,7 @@ function CelulaDia({ montador, data, lista, hoje: ehHoje, aoAgendar }: { montado
   if (lista.length === 0) {
     return (
       <div className={`gs-celula ${ehHoje ? 'hoje' : ''}`}>
-        <button className="gs-livre" onClick={aoAgendar} aria-label={rotulo}><span>Livre</span><Icone nome="mais" tamanho={16} /></button>
+        <button className="gs-livre" onClick={aoAgendar} aria-label={rotulo}><Icone nome="mais" tamanho={18} /></button>
       </div>
     );
   }
