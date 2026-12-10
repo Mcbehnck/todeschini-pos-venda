@@ -477,3 +477,66 @@ html[data-tema='escuro'] .gs-celula.livre { color: #6fcf97; }
 .app-pc ~ .avisos, .avisos:only-child { bottom: 24px; }
 .aviso { padding: 12px 16px; border-radius: 12px; background: var(--texto); color: var(--fundo); font-weight: 600; font-size: .92rem; box-shadow: var(--sombra-forte); animation: subir 200ms ease-out; }
 .aviso-erro { background: var(--st-pendencia); color: #fff; }
+
+/* ===== PROTÓTIPO: formas de ver e filtrar obras ===== */
+.barra-obras { display: flex; gap: 8px; }
+.barra-obras .busca { flex: 1; min-width: 0; }
+.botao-filtros { position: relative; flex: none; min-height: 46px; padding: 0 14px; background: var(--campo); border: 1px solid var(--borda); }
+.botao-filtros.com-filtro { border-color: var(--vermelho); color: var(--vermelho); }
+.bolinha { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--vermelho); color: #fff; font-size: .72rem; font-weight: 800; display: grid; place-items: center; }
+.modos { display: flex; gap: 4px; padding: 4px; background: var(--bege); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+.modos button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--suave); white-space: nowrap; }
+.modos button.ativo { background: var(--cartao); color: var(--texto); box-shadow: var(--sombra); }
+.app-cel .modos button span, .app-pc .obras-lista-col .modos button span { display: none; }
+.app-cel .modos button.ativo span, .app-pc .obras-lista-col .modos button.ativo span { display: inline; }
+.ativos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ativo-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 8px 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--vermelho) 12%, transparent); color: var(--vermelho); font-size: .8rem; font-weight: 700; }
+.limpar { font-size: .8rem; font-weight: 700; color: var(--suave); padding: 0 6px; min-height: 30px; text-decoration: underline; }
+.resumo-lista { display: flex; justify-content: space-between; font-size: .8rem; color: var(--suave); font-weight: 600; padding: 0 2px; }
+.proxima.atrasada, .quando.atrasada { color: var(--st-pendencia); }
+.proxima.atrasada svg { color: var(--st-pendencia); }
+
+.painel-filtros { display: flex; flex-direction: column; gap: 18px; }
+.grupo-filtro { display: flex; flex-direction: column; gap: 10px; }
+.opcoes-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcoes-lista .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; }
+.opcoes-lista .chip small { color: var(--suave); font-weight: 700; }
+.opcoes-lista .chip.ativo small { color: #fff; opacity: .8; }
+.chip-st .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--cor-st); }
+.chip.ativo .ponto { box-shadow: 0 0 0 2px #fff; }
+
+.lista-compacta { padding: 4px 0; display: flex; flex-direction: column; }
+.lista-compacta li + li { border-top: 1px solid var(--borda); }
+.linha-obra { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 0; min-height: 56px; position: relative; }
+.linha-obra:hover { background: color-mix(in srgb, var(--bege) 50%, transparent); }
+.linha-obra.selecionado { background: color-mix(in srgb, var(--vermelho) 8%, transparent); }
+.linha-obra .faixa { align-self: stretch; width: 4px; border-radius: 0 4px 4px 0; background: var(--cor-st); flex: none; }
+.linha-principal { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .85rem; }
+.linha-principal > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-principal strong { font-size: .95rem; }
+.linha-lado { display: flex; flex-direction: column; align-items: flex-end; font-size: .8rem; flex: none; }
+.quando { font-weight: 700; font-size: .85rem; }
+.pend { flex: none; min-width: 22px; height: 22px; border-radius: 999px; background: var(--st-pendencia); color: #fff; font-size: .72rem; font-weight: 800; display: grid; place-items: center; }
+.linha-obra .selo { flex: none; font-size: .68rem; padding: 3px 8px; }
+
+.grupos { display: flex; flex-direction: column; gap: 16px; }
+.grupo { display: flex; flex-direction: column; gap: 8px; }
+.grupo.destaque .secao-titulo { color: var(--st-pendencia); }
+.contagem-grupo { background: var(--bege); color: var(--texto); border-radius: 999px; padding: 1px 8px; font-size: .72rem; letter-spacing: 0; }
+
+.quadro { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 8px; }
+.coluna { scroll-snap-align: start; background: color-mix(in srgb, var(--bege) 55%, transparent); border-radius: var(--r-cartao); padding: 10px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid var(--cor-st); }
+.coluna header { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: .85rem; }
+.coluna header .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--cor-st); }
+.coluna header .contagem { margin-left: auto; font-size: .75rem; color: var(--suave); }
+.coluna ul { display: flex; flex-direction: column; gap: 8px; }
+.mini-obra { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: .82rem; outline: 2px solid transparent; outline-offset: -2px; }
+.mini-obra.selecionado { outline-color: var(--vermelho); }
+.mini-obra strong { font-size: .92rem; }
+.pend-texto { color: var(--st-pendencia); font-weight: 700; font-size: .78rem; }
+.coluna-vazia { color: var(--suave); font-size: .8rem; text-align: center; padding: 12px 0; }
+.obras-cheia { height: 100%; overflow: auto; }
+.app-pc .quadro { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; align-items: start; }
+.app-pc .modo-quadro .barra-obras { max-width: 640px; }
+.app-pc .modo-quadro .modos { max-width: 640px; }
+.app-pc .modo-quadro { gap: 14px; }
