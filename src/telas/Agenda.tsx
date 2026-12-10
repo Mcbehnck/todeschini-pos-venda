@@ -93,6 +93,7 @@ export function Agenda() {
   }
 
   const doDia = agendaDoDia(visitas, ids, dia);
+  const livres = montadores.filter((m) => (doDia.get(m.id) ?? []).length === 0);
   return (
     <div className="agenda">
       {navegacao}
@@ -108,7 +109,7 @@ export function Agenda() {
           );
         })}
       </div>
-      <h2 className="agenda-dia">{dataRelativa(dia)}</h2>
+      <h2 className="agenda-dia">{dataRelativa(dia)}{livres.length > 0 && <span className="livres">{livres.length} livre{livres.length > 1 ? 's' : ''}</span>}</h2>
       <ul className="cartoes">
         {montadores.map((m) => {
           const lista = doDia.get(m.id) ?? [];
@@ -116,7 +117,7 @@ export function Agenda() {
             <li key={m.id} className="cartao agenda-montador">
               <div className="am-topo">
                 <strong>{m.nome}</strong>
-                {lista.length > 0 && <span className="suave">{plural(lista.length, 'visita', 'visitas')}</span>}
+                {lista.length === 0 ? <span className="selo-livre">Livre</span> : <span className="suave">{plural(lista.length, 'visita', 'visitas')}</span>}
               </div>
               {lista.length > 0 && <BarraDia lista={lista} legenda />}
               {lista.map((v) => <ItemVisita key={v.id} v={v} />)}
