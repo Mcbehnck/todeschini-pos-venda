@@ -4,6 +4,7 @@
 v2: interface completa em React + TypeScript (Vite), rodando com dados de exemplo em memória (localStorage). Aguardando revisão e merge do PR.
 
 ## Histórico
+- **2026-12-10** — Visualizador de fotos abre na frente da janela da obra; no computador fica numa caixa menor e centralizada. Setas e Esc voltaram a funcionar com a obra aberta.
 - **2026-12-10** — Seletores próprios de obra (com busca), tipo de visita (com a etapa) e montador (com a agenda de cada um no dia escolhido), em janela no estilo do calendário (`CampoEscolha`). Não sobra nenhum seletor do sistema nos formulários.
 - **2026-12-10** — Seletor de horário próprio (janela no estilo do calendário, 07:00 a 19:00 de 30 em 30 min, agrupado em manhã/tarde/noite) em todos os formulários de visita; marca com ponto laranja os horários em que o montador já tem visita. Sai o seletor do sistema.
 - **2026-12-10** — Aba Obras: no computador, grade de cartões em tela cheia com a obra abrindo em janela grande (sai o painel lista + obra); painel de filtros e ordenação no celular e no computador (status só dentro do painel); contagem de pendências abertas nos cartões.
